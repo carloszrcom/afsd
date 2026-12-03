@@ -6,16 +6,29 @@
 # Reglas comprobables (una línea en la sección Reglas):
 #   - R1 <texto> · check: deny <carpeta[,carpeta]> `<regex>`   el patrón no puede aparecer en esas carpetas
 #   - R2 <texto> · check: only <carpeta[,carpeta]> `<regex>`   el patrón solo puede aparecer en esas carpetas
-# Compatible con bash 3.2 (macOS). Solo mira archivos .swift.
+# Compatible con bash 3.2 (macOS). Mira archivos .swift y .kt (Apple y Android); la huella incluye Xcode/SPM y Gradle.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
 ARCH="02-DOCS/wiki/arquitectura.md"
 MAX=5
-EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|01-TOOLS|02-DOCS)(/|$)'
+EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|\.gradle|\.kotlin|\.idea|\.cxx|01-TOOLS|02-DOCS)(/|$)'
 
 hash12() { if command -v shasum >/dev/null 2>&1; then shasum -a 256; else sha256sum; fi | cut -c1-12; }
-swift_files() { find . -name '*.swift' -type f 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
+code_files() { find . \( -name '*.swift' -o -name '*.kt' \) -type f 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
+
+gradle_huella() {
+  find . \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
+    echo "# $f"; grep -E '^[[:space:]]*include[[:space:]("]' "$f" | sed 's/^[[:space:]]*//' | LC_ALL=C sort -u
+  done
+  find . \( -name 'build.gradle' -o -name 'build.gradle.kts' \) -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
+    echo "# $f"; grep -E '^[[:space:]]*(id|alias|kotlin|implementation|api|ksp|kapt|testImplementation|androidTestImplementation)[[:space:](]' "$f" \
+      | sed 's/^[[:space:]]*//' | LC_ALL=C sort -u
+  done
+  find . -name 'libs.versions.toml' -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
+    echo "# $f"; grep -E '(module|id|group) *= *"' "$f" | sed -E 's/,? *version(\.ref)? *= *"[^"]*"//g; s/[[:space:]]+/ /g' | LC_ALL=C sort -u
+  done
+}
 
 huella() {
   {
@@ -29,6 +42,8 @@ huella() {
     find . -name Package.swift -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
       echo "# $f"; grep -E '\.(package|target|testTarget|executableTarget|library)\(' "$f" | sed 's/^[[:space:]]*//'
     done
+    g="$(gradle_huella)"
+    if [ -n "$g" ]; then echo "## módulos y dependencias (Gradle)"; printf '%s\n' "$g"; fi
   } | hash12
 }
 
@@ -55,9 +70,9 @@ grep -E '^- R[0-9]+ .*check: (deny|only) ' "$ARCH" | while IFS= read -r line; do
     for d in $(printf '%s' "$dirs" | tr ',' ' '); do
       [ -d "$d" ] || echo "$id aviso: la carpeta $d no existe (regla sin efecto todavía)"
     done
-    swift_files | grep -E "^($dirre)/" | tr '\n' '\0' | xargs -0 grep -nE "$regex" /dev/null 2>/dev/null > "$TMP/hits"
+    code_files | grep -E "^($dirre)/" | tr '\n' '\0' | xargs -0 grep -nE "$regex" /dev/null 2>/dev/null > "$TMP/hits"
   else
-    swift_files | grep -Ev "^($dirre)/" | tr '\n' '\0' | xargs -0 grep -nE "$regex" /dev/null 2>/dev/null > "$TMP/hits"
+    code_files | grep -Ev "^($dirre)/" | tr '\n' '\0' | xargs -0 grep -nE "$regex" /dev/null 2>/dev/null > "$TMP/hits"
   fi
   n="$(wc -l < "$TMP/hits" | tr -d ' ')"
   if [ "$n" -gt 0 ]; then

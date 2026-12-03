@@ -13,11 +13,11 @@ Si no cabe (o si cambia comportamiento de una spec ya hecha), dilo en una línea
 
 ## 2. Preparar
 - Lee `02-DOCS/wiki/arquitectura.md` (solo **Reglas**) y, si lo necesitas, `estado.md` (no lo modifiques: puede haber una feature en curso).
-- Crea el marcador `02-DOCS/.quick` (`touch`): el hook de AFSD no pedirá confirmación al editar `.swift` mientras sea reciente. Bórralo al terminar (con `rm`, o con `rm` fallido, déjalo: caduca en 30 min).
+- Crea el marcador `02-DOCS/.quick` (`touch`): el hook de AFSD no pedirá confirmación al editar código mientras sea reciente. Bórralo al terminar (con `rm`, o con `rm` fallido, déjalo: caduca en 30 min).
 
 ## 3. Hacer y comprobar
 - Haz el cambio. Si arregla un fallo, añade o ajusta el test que lo habría detectado.
-- Ejecuta los tests (herramientas MCP de Xcode si están, en el destino activo de Xcode; si no, `zsh 01-TOOLS/build/test.sh`) y `bash 01-TOOLS/arch/check.sh`.
+- Ejecuta los tests afectados (herramientas del bloque AFSD de `CLAUDE.md`; si no, `01-TOOLS/build/test.sh`) y `bash 01-TOOLS/arch/check.sh`.
 - No marques como hecho sin esa prueba. Si falla, corrige; si no se resuelve a los 2 intentos, para y explícalo.
 - Si algo es visual, dilo: queda para que el usuario lo compruebe.
 

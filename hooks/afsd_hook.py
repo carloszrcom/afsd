@@ -2,7 +2,7 @@
 """Hooks de AFSD para Claude Code. Solo actúan en proyectos con 02-DOCS/wiki/estado.md.
 
 session-start  inyecta estado.md, las 5 últimas lecciones sin promover y la nota de sesión más reciente (ahorra lecturas al empezar).
-pre-edit       al editar un .swift sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
+pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente, obliga a escribirla.
 
@@ -18,6 +18,7 @@ MARCADOR_QUICK_SEG = 30 * 60
 MAX_CONTEXTO = 4000
 MAX_LECCIONES = 5
 MAX_LINEA_LECCION = 220
+EXTENSIONES_POR_DEFECTO = (".swift", ".kt")
 
 
 def leer_entrada():
@@ -67,6 +68,17 @@ def fase(root):
     return ""
 
 
+def extensiones_de_codigo():
+    """Extensiones de la línea '- Extensiones de código: .a, .b' de plataforma.md (raíz del plugin)."""
+    plugin = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for linea in leer(os.path.join(plugin, "plataforma.md"), 3000).splitlines():
+        if linea.strip().lower().startswith("- extensiones de código:"):
+            exts = tuple(e.strip() for e in linea.split(":", 1)[1].replace(",", " ").split() if e.strip().startswith("."))
+            if exts:
+                return exts
+    return EXTENSIONES_POR_DEFECTO
+
+
 def emitir(obj):
     sys.stdout.write(json.dumps(obj, ensure_ascii=False))
 
@@ -93,7 +105,7 @@ def pre_edit(data):
         return
     entrada = data.get("tool_input") or {}
     ruta = entrada.get("file_path") or entrada.get("filePath") or entrada.get("path") or ""
-    if not ruta.endswith(".swift"):
+    if not ruta.endswith(extensiones_de_codigo()):
         return
     f = fase(root)
     if "implementaci" in f.lower():
@@ -115,7 +127,7 @@ def pre_edit(data):
     emitir({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
         "permissionDecision": "ask",
-        "permissionDecisionReason": "AFSD: vas a editar código Swift (%s) y la fase es \"%s\", no implementación. "
+        "permissionDecisionReason": "AFSD: vas a editar código (%s) y la fase es \"%s\", no implementación. "
                                     "Sin spec aprobada solo se permiten cambios de una línea." % (os.path.basename(ruta), f or "sin fase"),
     }})
 

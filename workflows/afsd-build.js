@@ -13,6 +13,10 @@ const pedido = Number.isInteger(opts.maxSpecs) ? opts.maxSpecs : parseInt(opts.m
 const MAX_SPECS = Number.isInteger(pedido) && pedido > 0 ? pedido : Infinity
 const MAX_RONDAS = 12   // rondas de implementación por spec (máx. 3 tareas por ronda)
 const MAX_ARREGLOS = 2  // intentos de arreglo cuando falla la verificación o la revisión
+// Modelos (plan Pro: ahorra cuota). Opus para pensar: spec, plan, revisor y el último arreglo. Sonnet para hacer: preparar, código, verificar, primer arreglo, cerrar.
+// null = el modelo de la sesión. Para todo Opus: MODELO_HACER = 'opus'.
+const MODELO_PENSAR = 'opus'
+const MODELO_HACER = 'sonnet'
 const PARAR_SI_BLOQUEANTE = false // true: al aparcar una spec por una decisión bloqueante, el workflow se detiene en vez de seguir con las que no dependen de ella
 const ahora = () => { try { return Date.now() } catch (e) { return 0 } }
 
@@ -20,10 +24,10 @@ const COMUN = `Eres un agente de AFSD en modo build: la app se construye sola a 
 Reglas:
 - No hay nadie a quien preguntar. Si algo es dudoso, decide lo más razonable y añádelo al final de 02-DOCS/wiki/decisions.md terminado en " [revisar]".
 - Lee solo lo que necesites (estado.md, el roadmap, wiki/juego.md, la spec y su plan, el código de la zona que tocas). No explores el proyecto entero.
-- Xcode: usa las herramientas MCP de Xcode si están. Si piden workspaceIdentifier o tabIdentifier, consíguelo con XcodeOpenWorkspace sobre el .xcodeproj o .xcworkspace de la raíz (o con XcodeListWindows). Tests y previews en el destino activo de Xcode: no lo cambies. Sin MCP, usa 01-TOOLS/build/test.sh.
-- Con Swift Testing, el resumen de RunAllTests o RunSomeTests puede salir vacío: cuenta los tests en el log de consola que devuelve la herramienta.
-- Tests que no se cuelgan: todo test con async, streams, continuations o confirmaciones lleva \`.timeLimit(.minutes(1))\` (mejor en el \`@Suite\`); nunca un \`await\` o \`for await\` sin límite: suscríbete antes de provocar el evento y toma solo el primer valor esperado. Si \`RunAllTests\` no responde en unos minutos, páralo (en Xcode, ⌘.) y trátalo como test colgado: el que aparece \`started\` sin \`passed\`/\`failed\` en el log; arréglalo antes de seguir.
-- Nunca marques [x] sin prueba. Respeta las Reglas de 02-DOCS/wiki/arquitectura.md. No cambies ajustes del proyecto de Xcode (targets, versión mínima, firma). Nunca hagas push. Nunca añadas 02-DOCS/build/STOP a un commit.
+- Compilar, tests, previews y capturas: como dice el bloque AFSD de CLAUDE.md (herramientas, dispositivo de pruebas, tests de una tarea frente a suite completa). No cambies el dispositivo de pruebas activo. Si las herramientas que nombra no están, usa 01-TOOLS/build/test.sh.
+- Cuenta los tests en la salida real (el log), no en un resumen que puede salir vacío.
+- Tests que no se cuelgan: aplica la línea "Tests que no se cuelgan" de CLAUDE.md. Si una ejecución no responde en unos minutos, párala y trata como colgado el test que empezó y no terminó; arréglalo antes de seguir.
+- Nunca marques [x] sin prueba. Respeta las Reglas de 02-DOCS/wiki/arquitectura.md y lo que CLAUDE.md dice del proyecto del IDE (targets o módulos, versión mínima, firma, dependencias). Nunca hagas push. Nunca añadas 02-DOCS/build/STOP a un commit.
 - Decisiones bloqueantes: si una decisión cambia lo que la spec tiene que cumplir (valores, reglas o comportamiento del diseño), sobre todo si no pudiste leer el diseño o es ambiguo, anótala en decisions.md terminada en " [bloqueante]" (no en " [revisar]"), devuélvela en \`bloqueantes\` y no implementes a ciegas esa parte. Lo que no cambia el resultado (detalles, nombres, orden) sigue siendo " [revisar]". Si devuelves bloqueantes en el paso SPEC, deja la spec en "Estado: borrador".
 - Las líneas de decisions.md terminadas en " [decidido]" son órdenes del usuario y mandan sobre la spec y el diseño: lee las de tu spec y respétalas.`
 
@@ -48,11 +52,13 @@ const E_VERIFICAR = obj({
 const E_REVISAR = obj({ aprobado: BOOL, problemas: lista(STR) })
 const E_CERRAR = obj({ ok: BOOL, motivo: STR, commit: STR, revisar: lista(STR), parar: BOOL })
 
-// stallMs: si un agente pasa 10 min sin ninguna salida (p. ej. RunAllTests colgado), Claude Code lo reinicia solo.
+// stallMs: si un agente pasa 10 min sin ninguna salida (p. ej. una ejecución de tests colgada), Claude Code lo reinicia solo.
 // En /workflows se ve como «(retry N)». Tras 6 intentos fallidos agent() devuelve null y se avisa como cuelgue.
 const STALL_MS = 600000
-const paso = (prompt, schema, label) => agent(COMUN + '\n\n' + prompt, { schema, label, stallMs: STALL_MS })
-const CUELGUE = 'sin respuesta tras varios reinicios: posible cuelgue (en Xcode busca un test «started» sin resultado y páralo con ⌘.)'
+const paso = (prompt, schema, label, model) => agent(COMUN + '\n\n' + prompt, model ? { schema, label, stallMs: STALL_MS, model } : { schema, label, stallMs: STALL_MS })
+const pensar = (prompt, schema, label) => paso(prompt, schema, label, MODELO_PENSAR)
+const hacer = (prompt, schema, label) => paso(prompt, schema, label, MODELO_HACER)
+const CUELGUE = 'sin respuesta tras varios reinicios: posible cuelgue (busca el test que empezó y no terminó, y para la ejecución)'
 const fallo = (r, porDefecto) => ({ ok: false, motivo: (r && r.motivo) || porDefecto })
 
 // Lo que tiene que estar bien para cerrar una spec. "0 tests" nunca cuenta como prueba.
@@ -64,7 +70,7 @@ function problemasDe(v) {
   if (v.tareasPendientes > 0) p.push(`quedan ${v.tareasPendientes} tarea(s) [ ] en el plan`)
   if (v.criterios.length === 0) p.push('no se comprobó ningún criterio de aceptación')
   for (const c of v.criterios) if (c.estado === 'falla') p.push(`criterio ${c.id} falla: ${c.prueba}`)
-  for (const t of v.colgados || []) p.push(`test colgado: ${t} (añade .timeLimit(.minutes(1)) y suscríbete antes de provocar el evento)`)
+  for (const t of v.colgados || []) p.push(`test colgado: ${t} (ponle límite de tiempo como dice CLAUDE.md y suscríbete antes de provocar el evento)`)
   return p.concat(v.fallos || [])
 }
 
@@ -78,25 +84,25 @@ async function construir(s, id, completa) {
   let rondas = 0
   let arreglos = 0
   const ambito = completa
-    ? 'ejecuta TODOS los tests (RunAllTests en el destino activo, o 01-TOOLS/build/test.sh): esta spec cierra su feature, así que toca la suite completa'
-    : 'ejecuta solo los tests de esta spec y de su zona (RunSomeTests con los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado); la suite completa se ejecuta al cerrar la feature. Sin MCP, 01-TOOLS/build/test.sh ejecuta todo y vale igual'
+    ? 'ejecuta TODOS los tests (la suite completa, como dice CLAUDE.md): esta spec cierra su feature'
+    : 'ejecuta solo los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado), con el comando de tests de una tarea de CLAUDE.md; la suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
 
-  const spec = await paso(`Paso SPEC de ${id}. Carga la skill afsd-feature (herramienta Skill) y haz sus pasos 1, 4 y 5 para la spec ${s.spec} de la feature ${s.feature}, con estas reglas del modo build:
+  const spec = await pensar(`Paso SPEC de ${id}. Carga la skill afsd-feature (herramienta Skill) y haz sus pasos 1, 4 y 5 para la spec ${s.spec} de la feature ${s.feature}, con estas reglas del modo build:
 - usa 02-DOCS/wiki/juego.md y solo la sección § del documento de diseño (ruta en la línea "Fuente:" del roadmap; si es relativa a 02-DOCS/specs, resuélvela desde ahí; el archivo existe, no digas que no está disponible sin comprobarlo con Read) que cubre esta spec;
 - si ${rutaSpec} ya existe y está aprobada, no la reescribas;
-- máximo 8 criterios, cada uno comprobable con un test o en el simulador; la lógica del juego, en modelos Swift puros con tests;
+- máximo 8 criterios, cada uno comprobable con un test o en el dispositivo de pruebas; la lógica del juego, en modelos puros (Domain, sin frameworks de interfaz) con tests;
 - aprobación automática: "Estado: aprobada" en la spec y en su fila de _feature.md (créalo con "Estado: en curso" si la feature es nueva); fila del roadmap "en curso"; estado.md con Feature activa ${s.feature}, Spec activa ${s.spec}, Fase: plan.`, E_SPEC, `${id} · spec`)
   const bSpec = bloqueo(spec)
   if (bSpec) return bSpec
   if (!spec || !spec.ok) return fallo(spec, 'no se pudo escribir la spec')
 
-  const plan = await paso(`Paso PLAN de ${id}. Carga la skill afsd-plan y haz sus pasos 1 a 3 para ${rutaSpec}. Si ya hay un plan aprobado, no lo reescribas. Aprobación automática: "Estado: aprobado" en el plan; en estado.md, Fase: implementación y Siguiente paso: /afsd:build.`, E_PLAN, `${id} · plan`)
+  const plan = await pensar(`Paso PLAN de ${id}. Carga la skill afsd-plan y haz sus pasos 1 a 3 para ${rutaSpec}. Si ya hay un plan aprobado, no lo reescribas. Aprobación automática: "Estado: aprobado" en el plan; en estado.md, Fase: implementación y Siguiente paso: /afsd:build.`, E_PLAN, `${id} · plan`)
   const bPlan = bloqueo(plan)
   if (bPlan) return bPlan
   if (!plan || !plan.ok) return fallo(plan, 'no se pudo escribir el plan')
 
   for (let ronda = 1; ronda <= MAX_RONDAS; ronda++) {
-    const imp = await paso(`Paso IMPLEMENTAR de ${id}, ronda ${ronda}. Carga la skill afsd-plan y sigue su paso 4: haz como máximo 3 tareas [ ] consecutivas de 02-DOCS/specs/${s.feature}/${s.spec}.plan.md, cada una con su comprobación (build y RunSomeTests con los tests de la tarea, o 01-TOOLS/build/test.sh). Marca [x] en el plan justo después de comprobar cada tarea, no al final de la ronda (si te cancelan, lo hecho debe quedar anotado). Marca [x] solo lo comprobado. Las tareas que solo se pueden comprobar a mano en el simulador pásalas a [~] sin intentarlas. Si un test falla y no lo resuelves en 2 intentos, para: ok=false y en motivo el fallo exacto. Devuelve hechasAhora (tareas que pasaste a [x] o [~] en esta ronda) y pendientes (tareas [ ] que quedan).`, E_IMPL, `${id} · código ${ronda}`)
+    const imp = await hacer(`Paso IMPLEMENTAR de ${id}, ronda ${ronda}. Carga la skill afsd-plan y sigue su paso 4: haz como máximo 3 tareas [ ] consecutivas de 02-DOCS/specs/${s.feature}/${s.spec}.plan.md, cada una con su comprobación (build y solo los tests de la tarea, como dice CLAUDE.md). Marca [x] en el plan justo después de comprobar cada tarea, no al final de la ronda (si te cancelan, lo hecho debe quedar anotado). Marca [x] solo lo comprobado. Las tareas que solo se pueden comprobar a mano en el dispositivo de pruebas pásalas a [~] sin intentarlas. Si un test falla y no lo resuelves en 2 intentos, para: ok=false y en motivo el fallo exacto. Devuelve hechasAhora (tareas que pasaste a [x] o [~] en esta ronda) y pendientes (tareas [ ] que quedan).`, E_IMPL, `${id} · código ${ronda}`)
     rondas = ronda
     const bImp = bloqueo(imp)
     if (bImp) return bImp
@@ -108,21 +114,22 @@ async function construir(s, id, completa) {
   for (let intento = 0; intento <= MAX_ARREGLOS; intento++) {
     if (intento > 0) {
       arreglos = intento
-      const arr = await paso(`Paso ARREGLAR de ${id}, intento ${intento}. Arregla estos problemas:\n- ${problemas.join('\n- ')}\nSi quedan tareas [ ] en el plan, termínalas (afsd-plan paso 4). No cambies la spec salvo que el comportamiento real del sistema la contradiga (entonces corrige su texto como dice afsd-close). Ejecuta los tests afectados. Devuelve ok=false solo si no has podido arreglarlo, con el motivo.`, E_PASO, `${id} · arreglo ${intento}`)
+      const arreglar = intento === MAX_ARREGLOS ? pensar : hacer // el último intento, con el modelo que piensa
+      const arr = await arreglar(`Paso ARREGLAR de ${id}, intento ${intento}. Arregla estos problemas:\n- ${problemas.join('\n- ')}\nSi quedan tareas [ ] en el plan, termínalas (afsd-plan paso 4). No cambies la spec salvo que el comportamiento real del sistema la contradiga (entonces corrige su texto como dice afsd-close). Ejecuta los tests afectados. Devuelve ok=false solo si no has podido arreglarlo, con el motivo.`, E_PASO, `${id} · arreglo ${intento}`)
       if (!arr) return fallo(null, 'falló el agente de arreglo')
     }
 
-    v = await paso(`Paso VERIFICAR de ${id}. No edites código ni la spec. Carga la skill afsd-close y haz SOLO su paso 2 (verificar con pruebas), sin marcar casillas ni hacer commit:
-- compila y ${ambito}; cuenta los tests ejecutados y fallidos en el log de consola, no en el resumen; si la ejecución no termina en unos 10 minutos, abandónala (⌘. en Xcode) y devuelve en colgados los tests con started sin passed/failed (testsEjecutados cuenta solo los que terminaron);
+    v = await hacer(`Paso VERIFICAR de ${id}. No edites código ni la spec. Carga la skill afsd-close y haz SOLO su paso 2 (verificar con pruebas), sin marcar casillas ni hacer commit:
+- compila y ${ambito}; cuenta los tests ejecutados y fallidos en el log de consola, no en el resumen; si la ejecución no termina en unos 10 minutos, abandónala (párala) y devuelve en colgados los tests que empezaron sin resultado (testsEjecutados cuenta solo los que terminaron);
 - ejecuta bash 01-TOOLS/arch/check.sh y cuenta solo las violaciones en archivos que tocó esta spec (git status y git diff --name-only HEAD);
 - cuenta las tareas [ ] que quedan en el plan;
-- para cada criterio de aceptación de ${rutaSpec}: "ok" con la prueba concreta (test, build, o preview o captura con RenderPreview o la skill device-interaction), "falla" con el porqué, o "manual" si solo lo puede juzgar una persona (aspecto, sensación), diciendo qué probar.`, E_VERIFICAR, `${id} · verificar`)
+- para cada criterio de aceptación de ${rutaSpec}: "ok" con la prueba concreta (test, build, preview o captura, como dice CLAUDE.md), "falla" con el porqué, o "manual" si solo lo puede juzgar una persona (aspecto, sensación), diciendo qué probar.`, E_VERIFICAR, `${id} · verificar`)
     if (!v) { log(`⚠ CUELGUE en ${id}: la verificación no responde`); return fallo(null, 'verificación ' + CUELGUE) }
     if ((v.colgados || []).length) log(`⚠ CUELGUE en ${id}: ${v.colgados.join(', ')} (el agente lo abandonó y se intenta arreglar)`)
 
     problemas = problemasDe(v)
     if (problemas.length === 0) {
-      const rev = await paso(`Paso REVISAR de ${id}. Eres un revisor independiente: no escribiste este código y no edites nada. Lee ${rutaSpec}, su plan y los cambios de esta spec (git status, git diff HEAD y los archivos nuevos). Comprueba que:
+      const rev = await pensar(`Paso REVISAR de ${id}. Eres un revisor independiente: no escribiste este código y no edites nada. Lee ${rutaSpec}, su plan y los cambios de esta spec (git status, git diff HEAD y los archivos nuevos). Comprueba que:
 1. cada criterio de aceptación está implementado de verdad, no simulado ni escrito a medida para el test;
 2. cada criterio con test tiene uno que fallaría si el comportamiento se rompe (nada de tests vacíos o triviales);
 3. se cumplen las Reglas de 02-DOCS/wiki/arquitectura.md;
@@ -135,7 +142,7 @@ Aprueba (aprobado=true) si no hay problemas reales; no bloquees por estilo o gus
     if (intento === MAX_ARREGLOS) return { ok: false, motivo: problemas.slice(0, 3).join('; ') }
   }
 
-  const cierre = await paso(`Paso CERRAR de ${id}. La verificación pasó y el revisor aprobó. Resultado por criterio: ${JSON.stringify(v.criterios)}.
+  const cierre = await hacer(`Paso CERRAR de ${id}. La verificación pasó y el revisor aprobó. Resultado por criterio: ${JSON.stringify(v.criterios)}.
 Carga la skill afsd-close y haz sus pasos 3 a 5 con estas reglas del modo build:
 - marca cada criterio según ese resultado: ok → [x] con su prueba; manual → [~] (no pidas revisión al usuario);
 - añade a 02-DOCS/build/revision.md (créalo con "# Revisión manual" si falta; solo se añade) una línea por criterio manual y por decisión [revisar] de esta spec: "- <fecha> · ${id} · <qué revisar o probar>";
@@ -149,7 +156,7 @@ Después haz un commit sin pedir confirmación, solo con los archivos de esta sp
 }
 
 async function bloquear(id, motivo) {
-  return await paso(`Paso BLOQUEAR de ${id}. Esta spec no se pudo terminar: ${motivo}.
+  return await hacer(`Paso BLOQUEAR de ${id}. Esta spec no se pudo terminar: ${motivo}.
 1. Guarda el trabajo a medias: git stash push -u -m "afsd-build ${id}".
 2. En 02-DOCS/specs/_roadmap.md, marca la fila de su feature como "bloqueada (<motivo en 6 palabras>)".
 3. En 02-DOCS/wiki/estado.md, sin spec activa y Siguiente paso: afsd build report.
@@ -159,7 +166,7 @@ async function bloquear(id, motivo) {
 
 // Spec que espera una decisión del usuario (línea [bloqueante] en decisions.md): se guarda lo hecho y se sigue con lo que no depende de ella
 async function aparcar(id, motivo) {
-  return await paso(`Paso APARCAR de ${id}. Esta spec espera una decisión del usuario: ${motivo}.
+  return await hacer(`Paso APARCAR de ${id}. Esta spec espera una decisión del usuario: ${motivo}.
 1. En 02-DOCS/specs/_roadmap.md, marca la fila de su feature como "pendiente de decisión (<motivo en 6 palabras>)".
 2. En 02-DOCS/wiki/estado.md, sin spec activa y Siguiente paso: afsd build report.
 3. Commit de todo lo que haya (código a medias, spec, plan, decisions.md, roadmap y estado, nunca 02-DOCS/build/STOP): "wip(build): ${id} pendiente de decisión". Sin push. Las casillas [x] del plan siguen valiendo al retomar.
@@ -168,17 +175,17 @@ async function aparcar(id, motivo) {
 
 // --- Orquestación -----------------------------------------------------------
 phase('Preparar')
-const prep = await paso(`Paso PREPARAR. No escribas código ni cambies archivos.
+const prep = await hacer(`Paso PREPARAR. No escribas código ni cambies archivos.
 1. Git: comprueba que la rama es afsd/build (git rev-parse --abbrev-ref HEAD). Si hay cambios sin commit (git status --porcelain) y estado.md no tiene una spec activa a medias, ok=false con el motivo. Si la tiene, son su trabajo a medias: sigue. Ignora siempre el archivo 02-DOCS/build/STOP en git status. Si ese archivo existe, ok=false con el motivo "existe 02-DOCS/build/STOP: quítalo con /afsd:resume y vuelve a lanzar".
 2. 02-DOCS/specs/_roadmap.md debe decir "Estado: aprobado"; si no, ok=false (hay que ejecutar afsd build plan).
-3. Xcode: si tienes las herramientas MCP de Xcode, abre o localiza el proyecto y comprueba con XcodeListRunDestinations que el destino activo es un simulador; si es un dispositivo físico o "Any iOS…", ok=false pidiendo al usuario que elija un simulador en Xcode. mcp=true si tienes esas herramientas; si no, mcp=false y comprueba que existe 01-TOOLS/build/test.sh.
+3. Herramientas: comprueba que puedes compilar y ejecutar tests como dice el bloque AFSD de CLAUDE.md. Si nombra herramientas MCP (p. ej. las de Xcode) y las tienes, abre o localiza el proyecto con ellas: mcp=true; si no las nombra o no las tienes, mcp=false y comprueba que existe 01-TOOLS/build/test.sh. Si CLAUDE.md exige un dispositivo de pruebas activo (simulador o emulador) para los tests, compruébalo como dice; si no lo hay o no vale, ok=false pidiendo al usuario que lo prepare.
 4. specs: las que faltan, en el orden del roadmap. De las features "pendiente" o "en curso", las specs sin ✓; excluye las features "aparcada" y "bloqueada"; una feature "pendiente de decisión" solo entra si en 02-DOCS/wiki/decisions.md ya no queda ninguna línea de esa feature (las que empiezan por "D-NN · fecha · <feature>/") terminada en [bloqueante]. Si estado.md tiene una spec activa sin cerrar, ponla la primera. Para cada una: feature (slug), spec ("NN-nombre") y dependeDe (slugs de las features de la columna "Depende de"; [] si es "-"; "todas" = todas las features anteriores).
 5. featuresBloqueadas: los slugs de las features que el roadmap ya tiene como "bloqueada", o como "pendiente de decisión" con alguna línea [bloqueante] sin resolver ([] si ninguna).`, E_PREPARAR, 'preparar')
 
 if (!prep || !prep.ok) {
   return { empezado: false, motivo: prep ? prep.motivo : 'falló el agente de preparación', siguiente: 'corrige el motivo y vuelve a lanzar /afsd:build' }
 }
-log(`${prep.specs.length} spec(s) por hacer · MCP de Xcode: ${prep.mcp ? 'sí' : 'no'}`)
+log(`${prep.specs.length} spec(s) por hacer · herramientas MCP: ${prep.mcp ? 'sí' : 'no'} · modelos: ${MODELO_PENSAR || 'sesión'} piensa, ${MODELO_HACER || 'sesión'} hace`)
 
 const hechas = []
 const bloqueadas = []

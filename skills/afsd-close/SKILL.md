@@ -10,13 +10,13 @@ Lee `02-DOCS/wiki/estado.md`, la spec activa, su `.plan.md` y `_feature.md`.
 Si quedan tareas `[ ]` en el plan, dilo y para. Si no hay plan, avísalo y sigue con los criterios de la spec.
 
 ## 2. Verificar con pruebas
-- Compila y ejecuta los tests: herramientas MCP de Xcode si están (`RunAllTests`, en el destino activo de Xcode); si no, `01-TOOLS/build/test.sh`.
-  El resumen de `RunAllTests` puede salir vacío con Swift Testing (`total: 0`): lee el log de consola que devuelve y exige al menos un test ejecutado y ninguno fallido. «0 tests» nunca cuenta como prueba. Si la ejecución no termina, hay un test colgado: busca el `started` sin `passed`/`failed`, arréglalo (con `.timeLimit`) y repite. Compara con la línea base de `arquitectura.md` si existe.
+- Compila y ejecuta la **suite completa** con las herramientas que dice el bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…»).
+  Cuenta en la salida real (el log, no un resumen que puede salir vacío): al menos un test ejecutado y ninguno fallido. «0 tests» nunca cuenta como prueba. Si la ejecución no termina, hay un test colgado: localiza el que empezó y no terminó, arréglalo (línea «Tests que no se cuelgan» de `CLAUDE.md`) y repite. Compara con la línea base de `arquitectura.md` si existe.
 - Si existe `01-TOOLS/arch/check.sh`, ejecútalo con `bash 01-TOOLS/arch/check.sh`. Una violación en archivos que tocó esta spec cuenta como criterio `[ ]`: explícala y para (o, si el usuario lo decide, regístrala como excepción en `decisions.md`).
   Las violaciones en archivos que no tocó la spec son anteriores: menciónalas en una línea, no bloquean.
-- Para criterios visuales, renderiza la preview si puedes.
+- Para criterios visuales, renderiza la preview o haz una captura si puedes (cómo, en `CLAUDE.md`).
 - Cada criterio queda en uno de tres estados:
-  - `[x]` comprobado: di con qué (test, build, preview).
+  - `[x]` comprobado: di con qué (test, build, preview, captura).
   - `[ ]` falla: explica el fallo y para. No cierres.
   - `[~]` sin comprobar: necesita revisión manual del usuario.
 - Nunca marques `[x]` sin prueba.

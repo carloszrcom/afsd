@@ -26,7 +26,7 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 
 ## 4. Feature desde cero en automático
 1. `afsd auto <idea>` (o `afsd auto --plan <idea>` si quieres aprobar también el plan)
-2. Responde las preguntas → `apruebo la spec`. Lo demás lo hacen subagentes.
+2. Responde las preguntas → `apruebo la spec`. Lo demás lo hacen subagentes (plan con Opus; código, verificación y cierre con Sonnet).
 3. Cuando lo pida: pruebas lo visual → `confirmado` → revisas archivos → `haz el commit`.
 4. Si un subagente falla, para y te da el prompt para seguir a mano (como en 3).
 
@@ -56,6 +56,7 @@ Proyectos ya creados: sustituye su bloque `## AFSD` de `CLAUDE.md` por el de `sk
    - **Retomar:** `/afsd:build` siempre sigue por la primera spec pendiente; no hace falta pedirle que revise los docs.
    - **Spec «pendiente de decisión»:** el agente anotó una decisión `[bloqueante]` en `decisions.md`. Cambia `[bloqueante]` por `[decidido]` (puedes corregir el texto) y relanza.
    - **Cuelgue de un test:** si en `/workflows` ves «(retry N)» en un agente, o el workflow escribe `⚠ CUELGUE en <spec>`, un test no termina (el círculo de Xcode sigue girando). En Xcode busca el test con «started» sin resultado y páralo con ⌘.; el workflow lo intenta arreglar solo (los tests con async llevan `.timeLimit`). Si no se recupera, la spec queda bloqueada con el motivo en el informe.
+   - **Modelos:** Opus para spec, plan, revisor y el último arreglo; Sonnet para lo demás (ahorra cuota del plan Pro). Se cambia al principio de `workflows/afsd-build.js`.
    - **Coste:** `02-DOCS/build/coste.md` (minutos, rondas, arreglos, tests por spec); los tokens, en `/workflows`.
 6. Al terminar: `/clear` → `afsd build report` → prueba en el simulador lo que te diga → ajustes con `afsd quick` o `afsd feature`.
 7. Merge de la rama `afsd/build` cuando te guste. Pagos reales: `afsd feature pagos-revenuecat`.

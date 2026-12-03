@@ -28,11 +28,11 @@ Reglas:
 - Sin tareas de documentación ni de cierre: eso es `afsd close`.
 
 ## 3. Parar
-Resume el plan en cinco líneas y pide aprobación (el usuario puede editarlo con `/plan` de Xcode).
+Resume el plan en cinco líneas y pide aprobación (el usuario puede editar el archivo del plan antes de aprobarlo).
 Al aprobar: `Estado: aprobado` en el plan; en `estado.md`, Fase: implementación y Siguiente paso: `afsd plan` (T1).
 
 ## 4. Implementar
-- Haz la primera tarea `[ ]`. Ejecuta su comprobación (build y tests con las herramientas MCP de Xcode si están, en el destino activo de Xcode: `RunSomeTests` con los tests de la tarea, no todos; si no hay MCP, `01-TOOLS/build/test.sh`). Si el resumen sale vacío con Swift Testing, mira el log de consola (ver `CLAUDE.md`). Escribe los tests con `.timeLimit(.minutes(1))` si usan async o streams: un test sin límite puede colgar toda la ejecución.
+- Haz la primera tarea `[ ]`. Ejecuta su comprobación: build y **solo los tests de la tarea**, no todos, con las herramientas que dice el bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…»). Cuenta los tests en la salida real (exige al menos uno ejecutado). Escribe los tests como dice la línea «Tests que no se cuelgan» de `CLAUDE.md`: un test sin límite puede colgar toda la ejecución.
 - Solo si pasa, márcala `[x]` y actualiza "Siguiente paso" en `estado.md`.
 - Decisión no obvia (dependencia, cambio de proyecto, desvío del plan): una línea en `decisions.md`
   con `- D-NN · <fecha> · <spec> · <decisión> · <por qué>`.

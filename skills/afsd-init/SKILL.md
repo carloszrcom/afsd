@@ -1,17 +1,17 @@
 ---
 name: afsd-init
-description: Use when the user says "afsd init" to set up AFSD (Apple Feature-Spec Development) in a NEW or nearly empty Xcode project. For a project with existing development, use afsd-adopt.
+description: Use when the user says "afsd init" to set up AFSD (Feature-Spec Development) in a NEW or nearly empty app project already created in its IDE. For a project with existing development, use afsd-adopt.
 ---
 
 # afsd-init
 
-Prepara un proyecto de Xcode recién creado (por el usuario) para AFSD. Solo estructura: las decisiones de arquitectura las toma `afsd arch define` en el chat siguiente.
+Prepara un proyecto recién creado (por el usuario en su IDE) para AFSD. Solo estructura: las decisiones de arquitectura las toma `afsd arch define` en el chat siguiente.
 Nunca sobrescribas nada que ya exista: si un archivo existe, añade al final o salta.
 Si el proyecto ya tiene bastante código, historial o documentación, di que lo adecuado es `afsd adopt` y para.
 
-## 0. Requisito: proyecto de Xcode existente
-Debe existir ya un proyecto creado en Xcode (`*.xcodeproj`, `*.xcworkspace` o `Package.swift` en la raíz o en una subcarpeta directa).
-Si no existe, para y di en una línea: «Crea primero el proyecto en Xcode y vuelve a lanzar `afsd init`». **Nunca crees ni modifiques un proyecto de Xcode** (ni `project.pbxproj`).
+## 0. Plataforma y proyecto
+Lee `plataforma.md` de la raíz del plugin (dos carpetas por encima del *Base directory* de esta skill). Es la única lectura del plugin que necesitas; de ahí salen las secciones **Proyecto**, **test.sh**, **Comprobaciones**, **gitignore** y **Bloque CLAUDE.md** que citan los pasos.
+Cumple su sección **Proyecto**: si no existe el proyecto, para con el mensaje que indica. **Nunca crees el proyecto de la app.**
 
 ## Pasos
 
@@ -30,7 +30,7 @@ Huella: pendiente · Actualizado: <fecha>
 ## Actual
 | Zona | Carpeta | Capa | Para qué |
 |------|---------|------|----------|
-| App | <carpeta de la app> | - | plantilla de Xcode |
+| App | <carpeta de la app> | - | plantilla del IDE |
 Comandos: tests con `01-TOOLS/build/test.sh` · arquitectura con `bash 01-TOOLS/arch/check.sh` (lo crea `afsd arch define`)
 
 ## Objetivo
@@ -40,42 +40,23 @@ Comandos: tests con `01-TOOLS/build/test.sh` · arquitectura con `bash 01-TOOLS/
 (pendiente: `afsd arch define`)
 ```
 
-3. Crea `01-TOOLS/build/test.sh`. Scheme: el que incluye el target de tests (`xcodebuild -list`; si los tests viven en otro scheme, usa ese). Pregunta solo si no lo puedes deducir.
-   **Simulador de pruebas: el que el usuario tenga seleccionado en Xcode** (destino activo). No lo cambies ni impongas otro (ni una iOS mínima): uno solo, el suyo.
-   - Con MCP: léelo con `XcodeListRunDestinations` (`isActive`). Si es un dispositivo físico o `Any iOS …`, avisa y pide que elija un simulador en Xcode.
-   - `test.sh` es solo el **respaldo sin MCP**. Pon en `DESTINO` el identificador (`id=<UDID>`) de ese simulador: es más robusto que el nombre (puede haber varios con el mismo). Sin MCP, usa el simulador arrancado (`xcrun simctl list devices booted`) o pregunta una vez.
-   Contenido (si el comando falla antes de ejecutar tests, enseña el principio de la salida completa; si no, filtra para gastar pocos tokens):
-```
-#!/bin/zsh
-# AFSD · respaldo de tests sin MCP: <iPhone …> · iOS <versión> (el simulador seleccionado en Xcode al hacer init). Para otro, cambia DESTINO.
-DESTINO="platform=iOS Simulator,id=<UDID>"
-LOG="${TMPDIR:-/tmp}/afsd-test.log"
-xcodebuild test <-project X.xcodeproj | -workspace X.xcworkspace> -scheme "<scheme>" -destination "$DESTINO" -test-timeouts-enabled YES -default-test-execution-time-allowance 60 -maximum-test-execution-time-allowance 120 2>&1 | tee "$LOG" \
-  | grep -E "error|failed|passed|Executed|✘|✔|\*\* (TEST|BUILD)" | tail -n 60
-rc=${pipestatus[1]}
-[ $rc -ne 0 ] && ! grep -qE -e "Executed" -e "\*\* TEST" "$LOG" && head -n 20 "$LOG"
-exit $rc
-```
-   En `arquitectura.md`, línea **Comandos** de Actual, añade `· simulador: el activo en Xcode`.
-   Dale permiso de ejecución (`chmod +x`) y, si hay git, `git update-index --chmod=+x 01-TOOLS/build/test.sh`. Si no queda ejecutable, se lanza con `zsh 01-TOOLS/build/test.sh`.
+3. Crea `01-TOOLS/build/test.sh` como dice la sección **test.sh** de `plataforma.md` (incluida la línea que pide añadir a **Comandos**).
+   Dale permiso de ejecución (`chmod +x`) y, si hay git, `git update-index --chmod=+x 01-TOOLS/build/test.sh`.
 
-3b. **Comprobaciones del proyecto de tests** (una sola vez; si fallan, para y dilo con el arreglo, sin seguir):
-   - **Scheme testable.** Lee `<proyecto>.xcodeproj/xcshareddata/xcschemes/<scheme>.xcscheme` (o en `xcuserdata/`). Debe tener un `<TestableReference>` en la acción de Test (o un `<TestPlans>`) y `buildForTesting = "YES"` en la entrada de build del target de tests. Si falta, avisa: «El scheme `<scheme>` no es testable: en Xcode, Product > Scheme > Edit Scheme > Test, añade el target de tests; y en Build marca la casilla Test». Ofrece arreglar el `.xcscheme` tú, pero solo con su permiso.
-   - **Versión mínima de iOS.** Ejecuta `grep -h IPHONEOS_DEPLOYMENT_TARGET *.xcodeproj/project.pbxproj | sort | uniq -c`. Si el simulador activo (el de `XcodeListRunDestinations`, o el de `test.sh`) tiene una iOS menor que el valor más alto, los tests no podrán ejecutarse: para y avisa («los tests piden iOS X y el simulador activo es iOS Y; elige uno de iOS X o más en Xcode, o baja el mínimo del target de tests»). Si la app y el target de tests tienen valores distintos, avísalo y pregunta cuál es el correcto; no los cambies tú.
+3b. Haz la sección **Comprobaciones** de `plataforma.md` (una sola vez; si fallan, para y dilo con el arreglo, sin seguir).
 
-4. Si no existe `.gitignore`, créalo con `xcuserdata/`, `.DS_Store` y `DerivedData/`.
+4. Si no existe `.gitignore`, créalo con las entradas de la sección **gitignore** de `plataforma.md`.
    Si ya existe, no lo modifiques: di qué de esas entradas falta y añádelas solo si el usuario dice que sí.
 
-5. Crea `CLAUDE.md` con este bloque (o añádelo al final si ya existe). Si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo por este y muestra el cambio:
+5. Crea `CLAUDE.md` con este bloque (o añádelo al final si ya existe), sustituyendo `<líneas de plataforma>` por las de la sección **Bloque CLAUDE.md** de `plataforma.md`, tal cual. Si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo por este y muestra el cambio:
 
 ```
 ## AFSD
 - Al empezar: si no los tienes ya en contexto (en Claude Code los inyecta el hook de AFSD), lee `02-DOCS/wiki/estado.md` y la nota más reciente de `02-DOCS/sessions/`. Si responden lo que necesitas, no explores el proyecto.
 - Mapa completo: `02-DOCS/wiki/index.md` (léelo solo si la tarea toca otra zona).
 - Regla: no se escribe código de una feature nueva sin spec aprobada.
-- Arquitectura: respeta las Reglas de `02-DOCS/wiki/arquitectura.md`. Si cambias la estructura (targets, carpetas, dependencias), ejecuta `bash 01-TOOLS/arch/check.sh`; la sección Actual y la huella las actualiza `afsd close` (fuera del flujo, `afsd arch sync`).
-- Compilar, tests y previews: usa las herramientas MCP de Xcode si están. Tests y previews se hacen en el simulador que el usuario tiene seleccionado en Xcode (destino activo): no lo cambies. Si el destino activo no es un simulador (dispositivo físico o `Any iOS …`), avisa y para. Si una llamada falla por falta de aprobación o no hay ventana, abre el proyecto con `XcodeOpenWorkspace` (con el servicio headless es obligatorio y devuelve el `workspaceIdentifier` que sustituye a `tabIdentifier`). Con Swift Testing, el resumen de `RunAllTests`/`RunSomeTests` puede salir vacío (`total: 0`) aunque los tests pasen: no lo des por bueno ni por malo; lee el log de consola que devuelve la herramienta (`passed`/`failed` y `** TEST FINISHED **`) y exige al menos un test ejecutado; si no puedes, usa `01-TOOLS/build/test.sh`. Sin MCP: `01-TOOLS/build/test.sh`.
-- Tests que no se cuelgan: todo test con async, streams, continuations o confirmaciones lleva `.timeLimit(.minutes(1))` (mejor en el `@Suite`); nunca un `await` o `for await` sin límite: suscríbete antes de provocar el evento y toma solo el primer valor esperado. Si `RunAllTests` no responde en unos minutos, páralo (en Xcode, ⌘.) y trátalo como test colgado: el que aparece `started` sin `passed`/`failed` en el log; arréglalo antes de seguir.
+- Arquitectura: respeta las Reglas de `02-DOCS/wiki/arquitectura.md`. Si cambias la estructura (targets o módulos, carpetas, dependencias), ejecuta `bash 01-TOOLS/arch/check.sh`; la sección Actual y la huella las actualiza `afsd close` (fuera del flujo, `afsd arch sync`).
+<líneas de plataforma>
 - Decisiones: añade al final de `02-DOCS/wiki/decisions.md` `- D-NN · <fecha> · <spec> · <decisión> · <por qué>` (nunca se borra nada).
 - Lecciones: si el usuario te corrige o algo falla dos veces, aplica `afsd-lessons` (se anota en `02-DOCS/wiki/lessons.md`; las repetidas pasan, con permiso, a `## Reglas aprendidas` de este archivo).
 - Cambio de chat: al acabar una fase o una tarea, o si llevas varios archivos grandes leídos, salidas largas de build/tests o empiezas a repetirte, para y propón un chat nuevo.

@@ -1,7 +1,8 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.10.0, en pruebas.
+Autor: Carlos. Estado: versión 0.11.0, en pruebas.
+Hay una versión para Android con el mismo núcleo: repo `afsd-android` (ver **Núcleo común y plataformas**).
 
 ## Cómo se usa
 - **Claude Code:** en `~/.zshrc`, junto a `cx` (que carga el plugin oficial de Xcode):
@@ -49,6 +50,8 @@ Cada skill termina con **Siguiente — en este chat / en un chat nuevo** y el pr
 Le das el documento de diseño (`.md`) y AFSD construye la app entera con el **workflow** `/afsd:build`: recorre el roadmap spec a spec y cada fase la hace un **agente nuevo**, con el contexto limpio.
 Lo que devuelve cada agente (un JSON validado) se queda en variables del script, no en tu chat: la conversación no crece aunque el juego tenga 50 specs. Los pagos quedan **preparados** (un stub con la forma de RevenueCat), sin implementar.
 
+**Modelos (plan Pro).** El workflow usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer (preparar, código, verificar, primer arreglo, cerrar): `MODELO_PENSAR` y `MODELO_HACER` al principio de `workflows/afsd-build.js` (`null` = el de la sesión). `afsd auto` hace lo mismo con sus subagentes.
+
 **Requisitos.** Workflows dinámicos de Claude Code (en el plan Pro, actívalos en `/config` → Dynamic workflows). MCP de Xcode activo (Settings → Intelligence). En Xcode, elige el **simulador** con el que quieres probar.
 
 **Pasos**
@@ -86,6 +89,14 @@ si paras o se cae, relanzar `/afsd:build` en la misma sesión reutiliza los agen
 
 **Límites.** Prueba la lógica y la interfaz; no sabe si el juego es divertido o está equilibrado: eso queda en `02-DOCS/build/revision.md` para ti.
 Todo va en serie (un proyecto de Xcode y un simulador): no hace specs en paralelo, para no pisar `project.pbxproj`. No hay preguntas a mitad: la única aprobación es la del roadmap.
+
+## Núcleo común y plataformas
+Desde 0.11.0, AFSD tiene un **núcleo** igual para todas las plataformas y un **adaptador** por plataforma:
+- **Núcleo** (idéntico en `afsd-plugin` y `afsd-android`): skills `afsd-*`, `skills/afsd-arch/check.sh` (Swift y Kotlin; huella con Xcode/SPM y Gradle), `hooks/`, `commands/`, `workflows/afsd-build.js` y `tools/sync-core.sh`. No nombra herramientas ni plataforma.
+- **Adaptador**: `plataforma.md` (proyecto, `test.sh`, comprobaciones, `.gitignore`, líneas del bloque AFSD de `CLAUDE.md`, mapa, tecnología, pagos, permisos y extensiones de código para el hook), el preset de `afsd-arch/presets/` y las skills de código.
+- **Coste en tokens:** `plataforma.md` solo lo leen `init`/`adopt` (una vez por proyecto), `arch` y `build plan`. En el día a día las skills remiten al bloque AFSD de `CLAUDE.md`, que ya está en contexto: ninguna lectura extra.
+- **Sincronizar:** mejora el núcleo en un repo, commit, y `bash tools/sync-core.sh ../afsd-android` (o desde allí hacia aquí). `--check` solo compara; se niega a pisar cambios del núcleo sin commit en el destino.
+- Los dos plugins se llaman `afsd`: no los cargues a la vez (`cxa` para Apple, `caa` para Android).
 
 ## Estructura que crea en cada proyecto
 ```
@@ -128,6 +139,16 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.11.0
+- **Núcleo común + `plataforma.md`** (ver la sección de arriba). Las skills ya no nombran Xcode ni Swift: lo leen de `plataforma.md` o del bloque AFSD de `CLAUDE.md`. `afsd-adopt` usa el bloque de `afsd-init` en vez de llevar una copia.
+- El bloque AFSD de `CLAUDE.md` gana dos cosas en Apple: herramientas por uso (`RunSomeTests` para una tarea, `RunAllTests` para la suite, `RenderPreview`, skill `device-interaction`) y la línea «Proyecto de Xcode» (no tocar `project.pbxproj`; un paquete SPM nuevo se pide al usuario). **Proyectos ya creados:** funcionan con su bloque actual; para tener el nuevo, sustituye el bloque `## AFSD` por el de `afsd-init` paso 5 con las líneas de `plataforma.md`.
+- **Modelos por fase** en `/afsd:build` (Opus piensa, Sonnet hace; el último arreglo sube a Opus) y en `afsd auto`.
+- `check.sh` mira también `.kt` y añade a la huella los módulos y dependencias de Gradle **solo si hay Gradle**: la huella de los proyectos de Apple no cambia (comprobado con FeedingSnakeTracker, Hootara y HootaraSplashAquarium).
+- El hook de edición lee las extensiones de `plataforma.md` (aquí `.swift`).
+- `afsd ping` dice la plataforma. Nuevo `tools/sync-core.sh`.
+- Probado: hook, huellas sin cambios, workflow con agentes simulados (modelos por fase) y sincronización con `afsd-android`. Sin probar en real: `init`/`adopt` con las skills nuevas.
+- Copia de la 0.10.0 en `_backup-0.10.0.tar.gz`.
 
 ## Cambios en 0.10.0
 - **Suite completa solo al cerrar cada feature.** Antes, cada spec ejecutaba todos los tests; ahora solo los de su zona (y la suite entera en la última spec de la feature o de la tanda). Es el mayor ahorro de tokens y tiempo.
@@ -207,10 +228,12 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 y sustituir a mano el bloque `## AFSD` de su `CLAUDE.md` por el de `skills/afsd-init/SKILL.md` (paso 5).
 
 ## Pendiente
+- Probar en real `afsd init` y `afsd adopt` con el núcleo de 0.11.0 (leen `plataforma.md`).
 - Probar en real las novedades de 0.10.0 (ver sus cambios).
 - Probar `/afsd:build` en real: que los agentes del workflow tienen el MCP de Xcode y las skills de AFSD, que `Workflow(afsd:build)` y los demás permisos evitan preguntas, y cuánto gasta una spec.
 - Probar el hook Stop en real.
 - Comprobar el nombre real de las herramientas MCP de Xcode en Claude Code (el hook de edición reconoce `mcp__…XcodeWrite/XcodeUpdate`).
+- Los minutos de `02-DOCS/build/coste.md` salen siempre 0: el runtime de workflows no permite `Date.now()` (lo captura `ahora()`). Habría que medirlos de otra forma.
 - Fase 2: modo `afsd arch check`; comprobación de Reglas en `afsd plan`; lista de deuda (Objetivo frente a Actual) en `index.md`; tamaños S/M/L; paquetes Swift locales como opción del preset.
 - Skill propia de código Swift (convenciones de Carlos) dentro del plugin.
 - Probar `afsd adopt`, `afsd auto` y `afsd quick` en proyectos reales.
