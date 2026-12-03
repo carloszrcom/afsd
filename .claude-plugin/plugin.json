@@ -1,0 +1,16 @@
+{
+  "name": "afsd",
+  "displayName": "AFSD Android",
+  "description": "Feature-Spec Development for Android (Kotlin + Jetpack Compose, Gradle, Android Studio): spec, plan, implement, verify and close, with project memory in 02-DOCS and a checkable architecture contract.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Carlos"
+  },
+  "keywords": [
+    "sdd",
+    "spec",
+    "android",
+    "kotlin",
+    "jetpack-compose"
+  ]
+}
