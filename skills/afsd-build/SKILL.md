@@ -69,4 +69,4 @@ Lee `_roadmap.md`, `02-DOCS/build/revision.md`, las líneas `[revisar]` de `deci
 - coste: resumen de `02-DOCS/build/coste.md` (specs más caras o con más arreglos);
 - decisiones a revisar y reglas propuestas para `CLAUDE.md` (se aplican con `afsd lessons review`);
 - pagos: `pagos-revenuecat` está escrita y aparcada → cuando quieras, `afsd feature pagos-revenuecat`.
-Termina con **Siguiente** y el prompt exacto (normalmente: probar en el simulador o el emulador y luego `afsd quick <ajuste>` o `afsd feature <cambio>`).
+Termina con **Siguiente** y el prompt exacto (normalmente: probar en el dispositivo de pruebas (simulador, emulador o navegador) y luego `afsd quick <ajuste>` o `afsd feature <cambio>`).

@@ -18,7 +18,7 @@ MARCADOR_QUICK_SEG = 30 * 60
 MAX_CONTEXTO = 4000
 MAX_LECCIONES = 5
 MAX_LINEA_LECCION = 220
-EXTENSIONES_POR_DEFECTO = (".swift", ".kt")
+EXTENSIONES_POR_DEFECTO = (".swift", ".kt", ".ts", ".tsx")
 
 
 def leer_entrada():
