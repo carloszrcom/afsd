@@ -1,16 +1,17 @@
-# Plataforma: Web (Next.js · TypeScript · Tailwind · shadcn/ui)
+# Plataforma: Web (Next.js o Astro · TypeScript · Tailwind · shadcn/ui)
 Adaptador de plataforma de AFSD. Las skills del núcleo son iguales en todos los plugins de AFSD; lo propio de cada plataforma vive solo aquí.
 Lo leen `afsd init`/`afsd adopt` (una vez por proyecto), `afsd arch` y `afsd build plan`. En el día a día no se lee: lo necesario queda copiado en el bloque AFSD de `CLAUDE.md`.
 
-- Extensiones de código: .ts, .tsx, .js, .jsx, .mjs, .css
+- Extensiones de código: .ts, .tsx, .js, .jsx, .mjs, .css, .astro
 - IDE: el que use el usuario (VS Code, Cursor, WebStorm); AFSD trabaja desde la terminal
 - Dispositivo de pruebas: el navegador Chromium de Playwright (sin ventana), a 390 px (móvil) y 1440 px (escritorio)
-- Preset de arquitectura: web-next
+- Preset de arquitectura: web-next (Next.js) · web-astro (si `package.json` tiene `astro`; ver **Astro** al final)
 
 ## Proyecto
 Debe existir ya un proyecto web con `package.json` en la raíz y `node_modules/` instalado.
 Si no existe: «Crea primero el proyecto con `npx create-next-app@latest <nombre> --ts --tailwind --eslint --app --src-dir --import-alias "@/*"`, entra en la carpeta, haz el primer commit y vuelve a lanzar `afsd <init|adopt>`». **Nunca crees el proyecto de la app** ni cambies su `package.json` (scripts, `name`, versiones) desde `init` o `adopt`, salvo lo que pide **Comprobaciones** y con su sí.
 Si el proyecto no es Next.js (Vite, Astro, Remix…), sigue: todo vale salvo el preset, y en `captura.sh` hay que ajustar `URL_BASE` al puerto de su servidor de desarrollo (Vite 5173, Astro 4321).
+**Astro** (`astro` en `package.json`): sigue la sección **Astro** al final, que sustituye a lo propio de Next en cada apartado.
 Gestor de paquetes: el del archivo de bloqueo (`package-lock.json` → npm, `pnpm-lock.yaml` → pnpm, `yarn.lock` → yarn, `bun.lock`/`bun.lockb` → bun). Úsalo siempre; nunca mezcles.
 
 ## test.sh
@@ -58,3 +59,18 @@ Para que se pueda probar sin personas: la lógica (reglas de negocio, cálculos,
 
 ## Permisos
 Además de los comunes que propone `afsd build plan`: `"Bash(01-TOOLS/build/test.sh *)"`, `"Bash(01-TOOLS/build/captura.sh *)"`, `"Bash(npx vitest *)"`, `"Bash(npx playwright *)"`, `"Bash(npx tsc *)"`, `"Bash(npm run *)"` (o el gestor del proyecto: `"Bash(pnpm *)"`…), `"Bash(node *)"`.
+
+## Astro
+Para proyectos con `astro` en `package.json`. Lo de arriba vale salvo lo que cambia aquí. Convenciones: skill `web-astro`; arquitectura: preset `web-astro`; despliegue por defecto: Cloudflare Workers.
+- **Proyecto nuevo** (si no existe, dilo así): `npm create astro@latest <nombre> -- --template minimal --install --git`, `cd <nombre>`, `npx astro add react tailwind sitemap cloudflare`, `npm i -D @astrojs/check typescript`, en `tsconfig.json` `"paths": { "@/*": ["./src/*"] }`, y en `astro.config.mjs` `site: '<dominio>'` y `adapter: process.env.VITEST ? undefined : cloudflare()`. Primer commit.
+- **test.sh / captura.sh**: `URL_BASE="http://localhost:4321"` en `captura.sh`. Las dos exportan `ASTRO_DEV_BACKGROUND=0`. `test.sh --tipos` usa `astro check`; `--build` añade el JS por página (límite `PRESUPUESTO_JS_KB`).
+- **Comprobaciones**: además de las de arriba, `@astrojs/check` instalado (si no, ofrécelo: sin él no se comprueban los `.astro`). Vitest: `vitest.config.ts` = `import { getViteConfig } from 'astro/config'; export default getViteConfig({ test: { include: ['src/**/*.test.{ts,tsx}'], testTimeout: 10000, hookTimeout: 10000 } })`, sin `vitest.setup.ts` de `server-only`; tests de islas con `// @vitest-environment jsdom`. Playwright: `baseURL` y `webServer.url` `http://localhost:4321`, `webServer.env: { ASTRO_DEV_BACKGROUND: '0' }`. Con Cloudflare: existe `wrangler.jsonc`, `worker-configuration.d.ts` está generado (`npx wrangler types`) y hay `.dev.vars.example` si hay variables.
+- **gitignore**, además: `.astro/`, `.wrangler/`, `.dev.vars*` (con `!.dev.vars.example`).
+- **Bloque CLAUDE.md**: cambia la línea «Next.js: …» por:
+  `- Astro: esta versión puede no ser la que conoces; sigue la skill web-astro (y sus references/) y, si dudas de una API, mira los @docs de node_modules/astro/dist/types/public/config.d.ts. Cero JS por defecto: islas con client:visible/idle y el presupuesto de JS de test.sh --build. Rutas dinámicas con prerender = false; entorno y bindings de Cloudflare solo en src/server; las islas solo llaman a /api propias. Servidor de desarrollo: bajo un agente se va a segundo plano (astro dev status|stop).`
+  Y en la línea «Proyecto: …», `astro.config.*` y `wrangler.jsonc` en lugar de `next.config.*`; secretos en `.dev.vars` (local) y `wrangler secret put` (producción).
+- **Mapa**: `astro.config.*`, `wrangler.jsonc` (bindings), `src/content.config.ts`, árbol de `src/pages/**`, `src/features/*/` (subcarpetas), `src/server/`, `src/actions/`, `src/middleware.ts`, `migrations/`; búsquedas: `client:load`, `server:defer`, `prerender = false`, `cloudflare:workers`, `defineAction`, `getCollection`.
+- **Tecnología**: Astro 7 (estático por defecto, islas de React o Preact), TypeScript estricto, Tailwind 4 (`@tailwindcss/vite`) con tokens en `src/styles/global.css`, shadcn/ui en islas, Zod (`astro/zod`) en los bordes, colecciones de contenido, Actions para formularios. Datos en Cloudflare: D1, KV, R2; sesiones en KV. Tests: Vitest (domain, data con `fetch` inyectado, D1 con `node:sqlite`), Container API para `.astro`, Playwright contra un *stub* local de las APIs. Despliegue: `astro build && wrangler deploy`.
+- **Pagos**: igual que arriba, con la composición en `src/server/container.ts`; las reglas del preset ya limitan los SDK de pago a `data` y `server`.
+- **Permisos**, además: `"Bash(npx astro *)"`, `"Bash(npx wrangler types)"`, `"Bash(npx wrangler d1 execute * --local *)"`. Nunca `wrangler deploy`, `secret` ni `--remote` sin que el usuario lo pida.
+

@@ -5,14 +5,16 @@
 #       01-TOOLS/build/test.sh carrito -t 'vacío'      además, solo los tests cuyo nombre contiene «vacío»
 #       01-TOOLS/build/test.sh --e2e [filtro]          tests de extremo a extremo (Playwright, carpeta e2e/); arranca el servidor solo
 #       01-TOOLS/build/test.sh --tipos                 compilar: comprobación de tipos (tsc --noEmit), rápido
-#       01-TOOLS/build/test.sh --build                 tipos + lint + build de producción (al cerrar una feature)
+#       01-TOOLS/build/test.sh --build                 tipos + lint + build de producción (al cerrar una feature); en Astro, además, JS por página
 # Salida: unas pocas líneas («Tests: N ejecutados, F fallidos…» y los fallos). Log completo en $TMPDIR/afsd-test.log
 set -u
 LIMITE=600   # segundos; si no termina, se corta: probablemente un test colgado
+PRESUPUESTO_JS_KB=100   # Astro: JS máximo (gzip) que descarga una página prerenderizada; --build falla si alguna lo pasa
 cd "$(dirname "$0")/../.." || exit 1
 LOG="${TMPDIR:-/tmp}/afsd-test.log"
 JSON="${TMPDIR:-/tmp}/afsd-test.json"
 BIN="node_modules/.bin"
+export ASTRO_DEV_BACKGROUND=0   # Astro 7: que el webServer de Playwright no se vaya a segundo plano al detectar un agente
 
 [ -f package.json ] || { echo "No hay package.json en $(pwd)."; exit 2; }
 [ -d node_modules ] || { echo "Falta node_modules: instala las dependencias (npm install, pnpm install…) y repite."; exit 2; }
@@ -45,6 +47,22 @@ sin_ansi() { sed -E $'s/\x1b\\[[0-9;]*[a-zA-Z]//g'; }
 tipos() {
   if [ ! -f tsconfig.json ]; then echo "Tipos: sin tsconfig.json (no es TypeScript)"; return 0; fi
   [ -x "$BIN/tsc" ] || { echo "Tipos: falta typescript en node_modules"; return 2; }
+  # Astro: tsc no mira dentro de los .astro; astro check sí (paquete @astrojs/check)
+  if [ -x "$BIN/astro" ] && [ -d node_modules/@astrojs/check ]; then
+    con_limite "$BIN/astro" check --minimumSeverity error; local ra=$?
+    [ "$ra" -eq 124 ] && cortado
+    if [ "$ra" -eq 0 ]; then echo "Tipos: OK (astro check)"; return 0; fi
+    local na; na="$(sin_ansi < "$LOG" | grep -c ' - error ')"
+    echo "Tipos: $na error(es) (astro check)"
+    sin_ansi < "$LOG" | grep ' - error ' | cut -c1-220 | head -n 15
+    [ "$na" -gt 15 ] && echo "… y $((na - 15)) más (log: $LOG)"
+    [ "$na" -eq 0 ] && sin_ansi < "$LOG" | tail -n 15
+    return "$ra"
+  fi
+  if [ -x "$BIN/astro" ]; then
+    echo "(aviso: sin @astrojs/check no se comprueban los .astro; instálalo: npm i -D @astrojs/check)"
+    "$BIN/astro" sync > "$LOG" 2>&1 || true   # genera los tipos de astro:content, astro:actions…
+  fi
   # Next genera los tipos de rutas (LayoutProps, PageProps…) en .next/types; sin ellos tsc falla en un proyecto recién creado
   if [ -x "$BIN/next" ]; then "$BIN/next" typegen > "$LOG" 2>&1 || true; fi
   con_limite "$BIN/tsc" --noEmit --pretty false; local rc=$?
@@ -59,6 +77,40 @@ tipos() {
 }
 
 modo=unit
+# Astro: JS (gzip) que descarga cada página prerenderizada: scripts, islas y sus imports estáticos
+js_por_pagina() {
+  local raiz=dist; [ -d dist/client ] && raiz=dist/client
+  [ -d "$raiz" ] || return 0
+  node - "$raiz" "$PRESUPUESTO_JS_KB" "$(grep -rho 'client:load' src 2>/dev/null | wc -l | tr -d ' ')" <<'JS'
+const fs = require('fs'), path = require('path'), zlib = require('zlib')
+const [raiz, limiteTxt, cargas] = process.argv.slice(2), limite = Number(limiteTxt)
+const htmls = []
+const recorre = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) recorre(p); else if (e.name.endsWith('.html')) htmls.push(p) } }
+recorre(raiz)
+const gz = new Map()
+const tam = f => { if (!gz.has(f)) { try { gz.set(f, zlib.gzipSync(fs.readFileSync(f)).length) } catch { gz.set(f, 0) } } return gz.get(f) }
+const archivo = (url, desde) => url.startsWith('/') ? path.join(raiz, url.split(/[?#]/)[0]) : path.resolve(path.dirname(desde), url.split(/[?#]/)[0])
+const importsDe = f => { try { const t = fs.readFileSync(f, 'utf8'); return [...t.matchAll(/(?:\bfrom|\bimport)\s*["']([^"']+\.m?js)["']/g)].map(m => archivo(m[1], f)) } catch { return [] } }
+const filas = []
+for (const h of htmls) {
+  const t = fs.readFileSync(h, 'utf8'), vistos = new Set(), cola = []
+  for (const m of t.matchAll(/<script[^>]*\ssrc="([^"]+)"|<link[^>]*rel="modulepreload"[^>]*href="([^"]+)"|\s(?:component-url|renderer-url|before-hydration-url)="([^"]+)"/g)) {
+    const u = m[1] || m[2] || m[3]; if (u && !/^https?:/.test(u)) cola.push(archivo(u, h))
+  }
+  while (cola.length) { const f = cola.pop(); if (vistos.has(f)) continue; vistos.add(f); cola.push(...importsDe(f)) }
+  let total = [...vistos].reduce((s, f) => s + tam(f), 0)
+  for (const m of t.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)) total += zlib.gzipSync(m[1]).length
+  filas.push({ ruta: '/' + path.relative(raiz, h).replace(/index\.html$/, '').replace(/\.html$/, ''), kb: total / 1024 })
+}
+if (!filas.length) { console.log('JS por página: sin páginas prerenderizadas'); process.exit(0) }
+filas.sort((a, b) => b.kb - a.kb)
+const pasadas = filas.filter(f => f.kb > limite), sinJs = filas.filter(f => f.kb < 1).length
+console.log(`JS por página (gzip, límite ${limite} KB): ${filas.length} páginas, ${sinJs} sin JS, máx ${filas[0].kb.toFixed(1)} KB (${filas[0].ruta}) · client:load en src: ${cargas}`)
+for (const f of filas.slice(0, 5)) if (f.kb >= 1) console.log(`  ${f.kb.toFixed(1).padStart(6)} KB  ${f.ruta}`)
+if (pasadas.length) { console.log(`JS: ${pasadas.length} página(s) pasan el límite: baja islas (client:visible/idle, menos React, Preact) o sube PRESUPUESTO_JS_KB con una decisión en decisions.md`); process.exit(1) }
+JS
+}
+
 case "${1:-}" in --e2e) modo=e2e; shift ;; --tipos) modo=tipos; shift ;; --build) modo=build; shift ;; esac
 
 case "$modo" in
@@ -76,7 +128,9 @@ case "$modo" in
     [ "$rb" -eq 124 ] && cortado
     if [ "$rb" -eq 0 ]; then echo "Build: OK"
     else echo "Build: FALLIDO"; sin_ansi < "$LOG" | grep -E -A3 'Failed to compile|Type error|Error:|error TS|Module not found|Build error' | cut -c1-200 | head -n 25; echo "(log: $LOG)"; fi
-    [ "$rt" -eq 0 ] && [ "$rl" -eq 0 ] && [ "$rb" -eq 0 ]; exit $? ;;
+    rj=0
+    if [ "$rb" -eq 0 ] && [ -x "$BIN/astro" ]; then js_por_pagina; rj=$?; fi
+    [ "$rt" -eq 0 ] && [ "$rl" -eq 0 ] && [ "$rb" -eq 0 ] && [ "$rj" -eq 0 ]; exit $? ;;
 esac
 
 rm -f "$JSON"; touch "$LOG.inicio"

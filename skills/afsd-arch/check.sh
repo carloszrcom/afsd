@@ -6,17 +6,18 @@
 # Reglas comprobables (una línea en la sección Reglas):
 #   - R1 <texto> · check: deny <carpeta[,carpeta]> `<regex>`   el patrón no puede aparecer en esas carpetas
 #   - R2 <texto> · check: only <carpeta[,carpeta]> `<regex>`   el patrón solo puede aparecer en esas carpetas
-# Compatible con bash 3.2 (macOS). Mira archivos .swift, .kt y .ts/.tsx/.js/.jsx/.mjs/.cjs (Apple, Android y web);
+#   En las carpetas, `*` vale por un nivel cualquiera: src/features/*/domain
+# Compatible con bash 3.2 (macOS). Mira archivos .swift, .kt y .ts/.tsx/.js/.jsx/.mjs/.cjs/.astro/.vue/.svelte (Apple, Android y web);
 # la huella incluye Xcode/SPM, Gradle y package.json (nombres de dependencias, sin versiones).
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
 ARCH="02-DOCS/wiki/arquitectura.md"
 MAX=5
-EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|\.gradle|\.kotlin|\.idea|\.cxx|node_modules|\.next|\.nuxt|\.svelte-kit|\.astro|\.vercel|\.turbo|dist|out|coverage|playwright-report|test-results|storybook-static|01-TOOLS|02-DOCS)(/|$)'
+EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|\.gradle|\.kotlin|\.idea|\.cxx|node_modules|\.next|\.nuxt|\.svelte-kit|\.astro|\.vercel|\.wrangler|\.turbo|dist|out|coverage|playwright-report|test-results|storybook-static|01-TOOLS|02-DOCS)(/|$)'
 
 hash12() { if command -v shasum >/dev/null 2>&1; then shasum -a 256; else sha256sum; fi | cut -c1-12; }
-code_files() { find . -name node_modules -prune -o \( -name '*.swift' -o -name '*.kt' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' \) -type f -print 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
+code_files() { find . -name node_modules -prune -o \( -name '*.swift' -o -name '*.kt' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' -o -name '*.astro' -o -name '*.vue' -o -name '*.svelte' \) -type f -print 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
 
 gradle_huella() {
   find . \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
@@ -78,7 +79,7 @@ grep -E '^- R[0-9]+ .*check: (deny|only) ' "$ARCH" | while IFS= read -r line; do
   spec="$(printf '%s\n' "$line" | sed -E 's/.*check: //')"
   kind="${spec%% *}"; rest="${spec#* }"; dirs="${rest%% *}"
   regex="$(printf '%s\n' "${rest#* }" | sed -E 's/^`//; s/`[[:space:]]*$//')"
-  dirre="$(printf '%s' "$dirs" | sed -E 's/[.]/\\./g; s/,/|/g')"
+  dirre="$(printf '%s' "$dirs" | sed -E 's/[.]/\\./g; s/[*]/[^\/]+/g; s/,/|/g')"
   : > "$TMP/hits"
   if [ "$kind" = "deny" ]; then
     for d in $(printf '%s' "$dirs" | tr ',' ' '); do

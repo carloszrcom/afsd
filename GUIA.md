@@ -5,6 +5,7 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 
 ## 1. Web nueva
 1. `npx create-next-app@latest mi-web --ts --tailwind --eslint --app --src-dir --import-alias "@/*"`, `cd mi-web`, primer commit. AFSD **nunca** crea proyectos.
+   Con Astro: `npm create astro@latest mi-web -- --template minimal --install --git`, `cd mi-web`, `npx astro add react tailwind sitemap cloudflare`, `npm i -D @astrojs/check typescript`, primer commit.
 2. `afsd init` → copia `test.sh` y `captura.sh`, te ofrece instalar Vitest y Playwright (`sí`), ejecuta los tests una vez y ofrece el commit (`sí`).
 3. Chat nuevo: `afsd arch define` → preset `web-next`. Te pregunta qué es (contenido, app con usuarios, juego), datos, pagos e identidad visual: ten a mano un color de marca, una tipografía y 2–3 webs que te gusten. Commit.
 4. Primera feature recomendada: `afsd feature diseno-base: tokens de color y tipografía, layout con cabecera y pie, componentes base de shadcn`.
@@ -33,7 +34,8 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 4. `/clear` → `afsd build report` → prueba lo que diga → ajustes con `afsd quick` o `afsd feature`. Merge de `afsd/build` tú.
 
 ## Publicar
-Vercel: conecta el repositorio en vercel.com (detecta Next solo) y copia las variables de `.env.example` con sus valores en el panel. Cada push a `main` publica; cada rama, una vista previa.
+Astro en Cloudflare: la primera vez `npx wrangler login`, crea D1/KV si los usa y `npx wrangler secret put <NOMBRE>` por cada secreto; cada versión, `01-TOOLS/build/test.sh --build` y `npm run deploy` (= `astro build && wrangler deploy`). Detalle: skill `web-astro`, `references/cloudflare.md`.
+Next en Vercel: conecta el repositorio en vercel.com (detecta Next solo) y copia las variables de `.env.example` con sus valores en el panel. Cada push a `main` publica; cada rama, una vista previa.
 
 ## Si algo va raro
 - `afsd ping` → plataforma, versión, hooks y proyecto.

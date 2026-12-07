@@ -6,6 +6,7 @@ description: Conventions for tests in this team's websites so AFSD can verify ev
 # Tests (convenciones)
 
 Ejecutar: en cada tarea `01-TOOLS/build/test.sh --tipos` y `01-TOOLS/build/test.sh <archivo o carpeta>`; suite completa al cerrar (ver bloque AFSD de `CLAUDE.md`). Un criterio sin test que fallaría si se rompe no está comprobado.
+En Astro, lo propio (Container API para `.astro`, `getViteConfig`, D1 con `node:sqlite`, Playwright contra un *stub* local) está en la skill `web-astro`, sección Tests.
 
 ## Qué se prueba y dónde
 | Qué | Tipo | Dónde | Navegador |

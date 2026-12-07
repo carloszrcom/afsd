@@ -9,6 +9,7 @@
 set -u
 URL_BASE="http://localhost:3000"   # el del servidor de desarrollo (Next 3000, Vite 5173, Astro 4321)
 ESPERA=90                          # segundos máximos para que arranque el servidor de desarrollo
+export ASTRO_DEV_BACKGROUND=0      # Astro 7 se va a segundo plano si detecta un agente; aquí lo arrancamos y paramos nosotros
 cd "$(dirname "$0")/../.." || exit 1
 OUT="${TMPDIR:-/tmp}"
 

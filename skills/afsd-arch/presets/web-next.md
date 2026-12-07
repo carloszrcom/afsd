@@ -27,7 +27,7 @@ Web con Next.js (App Router), TypeScript estricto, Tailwind y shadcn/ui, con cap
 - R4 Pagos solo en data y servidor · check: only src/data,src/server `from ['"](@revenuecat/purchases-js|stripe|@stripe/[^'"]*)['"]`
 - R5 Variables de entorno solo en config · check: only src/config `process\.env`
 - R6 Los componentes de shadcn no importan lógica de la app · check: deny src/components/ui `from ['"]@/(domain|server|data)[/'"]`
-- R7 Sin `any` explícito ni `@ts-ignore` · check: deny src `(:[[:space:]]*any([^a-zA-Z0-9_]|$)|as any([^a-zA-Z0-9_]|$)|@ts-ignore)`
+- R7 Sin `any` explícito ni `@ts-ignore` · check: deny src `(:[[:space:]]*any[[:space:]]*([;,)=|>]|\[\])|as any([^a-zA-Z0-9_]|$)|@ts-ignore)`
 - R8 `'use client'` solo en componentes hoja (nunca en `page.tsx` ni `layout.tsx`) · manual (el lint puede vigilarlo)
 - R9 Toda dependencia nueva tiene su decisión en `decisions.md` · manual
 
