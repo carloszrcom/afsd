@@ -51,7 +51,7 @@ Modifica: <feature>/<NN-spec> (C<n>)   ← solo si cambia una spec ya hecha; si 
 ## Problema
 ## Comportamiento
 ## Criterios de aceptación
-- [ ] C1 cada criterio se puede comprobar con un test o en el dispositivo de pruebas (simulador o emulador)
+- [ ] C1 cada criterio se puede comprobar con un test o en el dispositivo de pruebas (simulador, emulador o navegador)
 ## Fuera de alcance
 ## Dudas
 ```

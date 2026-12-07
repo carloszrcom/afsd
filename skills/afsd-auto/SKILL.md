@@ -20,7 +20,7 @@ Opción `afsd auto --plan <idea>`: además se para a que apruebes el plan antes 
 2. **Plan (subagente, `model: opus`).** Lanza un subagente `general-purpose` con la plantilla de abajo para `afsd-plan` pasos 1–3. En automático el plan se da por aprobado: `Estado: aprobado`, fase implementación. Con `--plan`: muestra el resumen de 5 líneas y espera "apruebo el plan".
 3. **Implementar (subagentes en bucle, `model: sonnet`).** Cada subagente hace como máximo **3 tareas** `[ ]` consecutivas del plan que no requieran comprobación a mano en el dispositivo de pruebas, siguiendo `afsd-plan` paso 4, y devuelve el resumen. Repite hasta que no queden tareas de código. Las tareas que solo se pueden comprobar a mano pasan a `[~]` y no se intentan.
 4. **Verificar (subagente, `model: sonnet`).** `afsd-close` pasos 1–2 (tests, `check.sh`, criterios). Sin commit. Devuelve: criterios `[x]` con su prueba, los `[~]` pendientes y los archivos cambiados.
-5. **Revisión manual (aquí).** Lista los `[~]` en pocas líneas y pide al usuario que los pruebe en el simulador o el emulador. Con "confirmado", sigue.
+5. **Revisión manual (aquí).** Lista los `[~]` en pocas líneas y pide al usuario que los pruebe en el dispositivo de pruebas (simulador, emulador o navegador). Con "confirmado", sigue.
 6. **Cerrar (subagente, `model: sonnet`).** `afsd-close` pasos 3–5 (marcar, decisiones, lecciones, Actual y huella, estado). Después **pide confirmación del commit** mostrando los archivos (no incluyas cambios ajenos a la feature, p. ej. archivos del proyecto del IDE que no tocó la spec). Con el sí, haz el commit.
 
 ## Modelos (plan Pro: ahorra cuota)

@@ -6,16 +6,17 @@
 # Reglas comprobables (una línea en la sección Reglas):
 #   - R1 <texto> · check: deny <carpeta[,carpeta]> `<regex>`   el patrón no puede aparecer en esas carpetas
 #   - R2 <texto> · check: only <carpeta[,carpeta]> `<regex>`   el patrón solo puede aparecer en esas carpetas
-# Compatible con bash 3.2 (macOS). Mira archivos .swift y .kt (Apple y Android); la huella incluye Xcode/SPM y Gradle.
+# Compatible con bash 3.2 (macOS). Mira archivos .swift, .kt y .ts/.tsx/.js/.jsx/.mjs/.cjs (Apple, Android y web);
+# la huella incluye Xcode/SPM, Gradle y package.json (nombres de dependencias, sin versiones).
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
 ARCH="02-DOCS/wiki/arquitectura.md"
 MAX=5
-EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|\.gradle|\.kotlin|\.idea|\.cxx|01-TOOLS|02-DOCS)(/|$)'
+EXCL='(^|/)(\.git|\.build|\.swiftpm|DerivedData|Pods|Carthage|build|xcuserdata|\.gradle|\.kotlin|\.idea|\.cxx|node_modules|\.next|\.nuxt|\.svelte-kit|\.astro|\.vercel|\.turbo|dist|out|coverage|playwright-report|test-results|storybook-static|01-TOOLS|02-DOCS)(/|$)'
 
 hash12() { if command -v shasum >/dev/null 2>&1; then shasum -a 256; else sha256sum; fi | cut -c1-12; }
-code_files() { find . \( -name '*.swift' -o -name '*.kt' \) -type f 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
+code_files() { find . -name node_modules -prune -o \( -name '*.swift' -o -name '*.kt' -o -name '*.ts' -o -name '*.tsx' -o -name '*.js' -o -name '*.jsx' -o -name '*.mjs' -o -name '*.cjs' \) -type f -print 2>/dev/null | sed 's|^\./||' | grep -Ev "$EXCL" | LC_ALL=C sort; }
 
 gradle_huella() {
   find . \( -name 'settings.gradle' -o -name 'settings.gradle.kts' \) -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
@@ -27,6 +28,17 @@ gradle_huella() {
   done
   find . -name 'libs.versions.toml' -type f 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
     echo "# $f"; grep -E '(module|id|group) *= *"' "$f" | sed -E 's/,? *version(\.ref)? *= *"[^"]*"//g; s/[[:space:]]+/ /g' | LC_ALL=C sort -u
+  done
+}
+
+node_huella() {
+  find . -name node_modules -prune -o -name package.json -type f -print 2>/dev/null | grep -Ev "$EXCL" | LC_ALL=C sort | while IFS= read -r f; do
+    echo "# $f"
+    if command -v node >/dev/null 2>&1; then
+      node -e 'const p=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));for(const k of ["dependencies","devDependencies","peerDependencies","optionalDependencies"])for(const d of Object.keys(p[k]||{}).sort())console.log(k+" "+d);for(const w of [].concat((p.workspaces&&p.workspaces.packages)||p.workspaces||[]))console.log("workspace "+w)' "$f" 2>/dev/null
+    else
+      grep -oE '"[@a-zA-Z0-9_./-]+"[[:space:]]*:[[:space:]]*"[~^<>=*0-9a-z:./-]' "$f" | sed -E 's/"[[:space:]]*:.*//; s/^"//' | LC_ALL=C sort -u
+    fi
   done
 }
 
@@ -44,6 +56,8 @@ huella() {
     done
     g="$(gradle_huella)"
     if [ -n "$g" ]; then echo "## módulos y dependencias (Gradle)"; printf '%s\n' "$g"; fi
+    n="$(node_huella)"
+    if [ -n "$n" ]; then echo "## paquetes y dependencias (package.json)"; printf '%s\n' "$n"; fi
   } | hash12
 }
 
