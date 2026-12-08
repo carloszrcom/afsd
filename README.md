@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.11.0, en pruebas.
+Autor: Carlos. Estado: versión 0.11.2, en pruebas.
 Hay una versión para Android con el mismo núcleo: repo `afsd-android` (ver **Núcleo común y plataformas**).
 
 ## Cómo se usa
@@ -139,6 +139,11 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.11.2 (núcleo)
+- **`check.sh --tocados`:** lista solo las violaciones en archivos cambiados desde el último commit (incluidos los nuevos), cuenta las anteriores y avisa de las retro-specs de `02-DOCS/specs/_actual/` que mencionan esos archivos. Lo usan `afsd-close` y `afsd auto`. **Proyectos ya creados:** vuelve a copiar `check.sh` de la skill `afsd-arch` a `01-TOOLS/arch/` para tenerlo; sin él, `afsd-close` usa el modo normal.
+- **`afsd-close`:** escribe la nota de sesión antes del commit (entra en el mismo commit) y corrige las retro-specs que la spec dejó falsas.
+- **Hook stop:** acepta una nota de sesión incluida en el último commit, aunque tenga más de 20 minutos.
 
 ## Cambios en 0.11.0
 - **Núcleo común + `plataforma.md`** (ver la sección de arriba). Las skills ya no nombran Xcode ni Swift: lo leen de `plataforma.md` o del bloque AFSD de `CLAUDE.md`. `afsd-adopt` usa el bloque de `afsd-init` en vez de llevar una copia.

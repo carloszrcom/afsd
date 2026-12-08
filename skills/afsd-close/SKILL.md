@@ -12,8 +12,8 @@ Si quedan tareas `[ ]` en el plan, dilo y para. Si no hay plan, avísalo y sigue
 ## 2. Verificar con pruebas
 - Compila y ejecuta la **suite completa** con las herramientas que dice el bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…»).
   Cuenta en la salida real (el log, no un resumen que puede salir vacío): al menos un test ejecutado y ninguno fallido. «0 tests» nunca cuenta como prueba. Si la ejecución no termina, hay un test colgado: localiza el que empezó y no terminó, arréglalo (línea «Tests que no se cuelgan» de `CLAUDE.md`) y repite. Compara con la línea base de `arquitectura.md` si existe.
-- Si existe `01-TOOLS/arch/check.sh`, ejecútalo con `bash 01-TOOLS/arch/check.sh`. Una violación en archivos que tocó esta spec cuenta como criterio `[ ]`: explícala y para (o, si el usuario lo decide, regístrala como excepción en `decisions.md`).
-  Las violaciones en archivos que no tocó la spec son anteriores: menciónalas en una línea, no bloquean.
+- Si existe `01-TOOLS/arch/check.sh`, ejecútalo con `bash 01-TOOLS/arch/check.sh --tocados` (lista solo las violaciones en archivos cambiados desde el último commit y cuenta las anteriores; si el script no conoce `--tocados`, ejecútalo sin él). Una violación en archivos que tocó esta spec cuenta como criterio `[ ]`: explícala y para (o, si el usuario lo decide, regístrala como excepción en `decisions.md`).
+  Las anteriores: menciona el número en una línea, no bloquean. No repitas el script para filtrarlas.
 - Para criterios visuales, renderiza la preview o haz una captura si puedes (cómo, en `CLAUDE.md`).
 - Cada criterio queda en uno de tres estados:
   - `[x]` comprobado: di con qué (test, build, preview, captura).
@@ -31,12 +31,14 @@ Cuando confirme, pásalos a `[x]` con "(revisado por el usuario)".
 - `decisions.md`: decisiones de esta spec que falten (`- D-NN · <fecha> · <spec> · <decisión> · <por qué>`).
 - Lecciones: si algo falló o sorprendió, o el usuario te corrigió durante la spec y aún no quedó anotado, aplica `afsd-lessons` (causa raíz, hogar y recurrencia).
   Si la lección ya estaba, es una barrera pendiente: propón la regla de una línea para `CLAUDE.md` y espera el sí del usuario.
+- Retro-specs: por cada `Retro-spec a revisar` que dio `check.sh --tocados` (o, sin ese modo, por cada `02-DOCS/specs/_actual/*.md` que mencione un archivo tocado: `grep -lF`), corrige solo las líneas que esta spec dejó falsas. Muéstralo en una línea.
 - Si la spec tiene `Modifica: <feature>/<NN-spec>`: en esa spec anterior, reescribe los criterios afectados con el comportamiento nuevo (o márcalos `~~Cn~~ sustituido por <NN>/Cn`) y añade bajo `Estado:` la línea `Modificada por: <esta spec>`. Si existe su retro-spec en `_actual/`, actualízala. Muéstralo en una línea.
 - `arquitectura.md`: si `check.sh` dijo *Huella: cambiada*, actualiza **Actual** (lo construido del **Objetivo** pasa a Actual) y guarda la huella nueva (`bash 01-TOOLS/arch/check.sh --huella`) y la fecha. No cambies las Reglas sin permiso.
 
 ## 5. Cerrar
 - Spec `Estado: hecha`, plan `Estado: hecho`, fila de la spec en `_feature.md`: hecha.
 - Si todas las specs están hechas: `_feature.md` `Estado: hecha`.
+- Nota de sesión: tras el commit siempre se propone un chat nuevo, así que escríbela ya (formato y ruta en `CLAUDE.md`, máx. 10 líneas; si existe, reescríbela entera) para que entre en el mismo commit. «Siguiente» es el prompt del paso posterior al commit.
 - Reescribe `estado.md` entero con este formato (sin otras líneas):
 
 ```
@@ -49,11 +51,11 @@ Cuando confirme, pásalos a `[x]` con "(revisado por el usuario)".
 ```
 
 ## 6. Commit
-Muestra los archivos cambiados y pide confirmación. Luego un commit:
+Muestra los archivos cambiados (incluida la nota de sesión) y pide confirmación. Luego un commit:
 `feat(<feature>): <spec> — <resumen en una línea>`. No hagas push.
 
 ## Al terminar
-Aplica la regla de cambio de chat de `CLAUDE.md`. **Si propones un chat nuevo, antes escribe la nota de sesión** (`02-DOCS/sessions/`, formato en `CLAUDE.md`) y actualiza `estado.md`; si sigues en este chat, no la escribas.
+La nota de sesión y `estado.md` ya van en el commit (paso 5): no hagas otro commit para ellas. Si quedan `[~]` y sigues en este chat, todavía no la escribas.
 Termina con **Siguiente** y el prompt exacto.
 Aquí:
 - Criterios `[~]` pendientes → **en este chat**: `confirmado, todo correcto` (o describe qué falla).

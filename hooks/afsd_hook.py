@@ -4,12 +4,13 @@
 session-start  inyecta estado.md, las 5 últimas lecciones sin promover y la nota de sesión más reciente (ahorra lecturas al empezar).
 pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
-stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente, obliga a escribirla.
+stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
 
 Compatible con el python3 de macOS (3.9). Ante cualquier error, no bloquea nada.
 """
 import json
 import os
+import subprocess
 import sys
 import time
 
@@ -155,6 +156,15 @@ def ultima_respuesta(transcript_path):
     return "\n".join(textos)
 
 
+def nota_en_ultimo_commit(root, nota):
+    try:
+        salida = subprocess.run(["git", "-C", root, "log", "-1", "--name-only", "--format="],
+                                capture_output=True, text=True, timeout=5).stdout
+    except Exception:
+        return False
+    return os.path.relpath(nota, root).replace(os.sep, "/") in salida.split()
+
+
 def stop(data):
     if data.get("stop_hook_active"):
         return
@@ -165,7 +175,7 @@ def stop(data):
     if "en un chat nuevo" not in texto.lower():
         return
     nota = nota_mas_reciente(root)
-    if nota and time.time() - os.path.getmtime(nota) < NOTA_RECIENTE_SEG:
+    if nota and (time.time() - os.path.getmtime(nota) < NOTA_RECIENTE_SEG or nota_en_ultimo_commit(root, nota)):
         return
     emitir({"decision": "block",
             "reason": "AFSD: propones un chat nuevo pero no has escrito la nota de sesión. Escribe ahora "

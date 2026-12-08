@@ -33,7 +33,7 @@ Eres una fase de AFSD en modo automático. Proyecto: <ruta>. Feature: <feature>/
 1. Lee solo `02-DOCS/wiki/estado.md`, la spec y su `.plan.md`.
 2. Carga la skill `afsd-<fase>` (herramienta Skill) y ejecuta SOLO: <pasos>.
 3. En automático no hay parada de aprobación; no hagas preguntas. Nunca marques `[x]` sin prueba. No hagas push ni commit (salvo que se indique).
-4. Para y devuelve el fallo si: un test falla, `bash 01-TOOLS/arch/check.sh` da una violación en archivos de esta spec, algo obliga a cambiar la spec o no se resuelve tras 2 intentos.
+4. Para y devuelve el fallo si: un test falla, `bash 01-TOOLS/arch/check.sh --tocados` da una violación en archivos de esta spec, algo obliga a cambiar la spec o no se resuelve tras 2 intentos.
 5. Actualiza `estado.md` y las casillas del plan.
 Devuelve como máximo 8 líneas: hecho, tareas marcadas, fallos, siguiente.
 ```
