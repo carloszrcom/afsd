@@ -1,9 +1,0 @@
-.DS_Store
-__pycache__/
-*.pyc
-*.tmp
-hooks/debug.log
-_backup*.tar.gz
-.idea/
-.vscode/
-node_modules/

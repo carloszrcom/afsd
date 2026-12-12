@@ -5,7 +5,7 @@ features divididas en specs pequeñas, cada una pasa por **spec → plan → imp
 para que un chat nuevo no gaste tokens en volver a investigar.
 Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.11.2), en pruebas.
 
-Es el mismo método que `afsd-plugin` (Apple) y `afsd-android`. Las skills del método son **idénticas** en los tres plugins; lo propio de la web está en:
+Es el mismo método que AFSD para iOS y Android: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de la web está en esta carpeta (`plataformas/web/`):
 
 | Archivo | Qué es |
 |---|---|
@@ -20,7 +20,7 @@ Es el mismo método que `afsd-plugin` (Apple) y `afsd-android`. Las skills del m
 ## Cómo se usa
 En `~/.zshrc`:
 ```
-cwa() { claude --plugin-dir ~/Repos/afsd-web "$@"; }
+cwa() { bash ~/Repos/afsd-plugin/tools/build.sh -q web && claude --plugin-dir ~/Repos/afsd-plugin/dist/web "$@"; }
 ```
 Abre `cwa` desde la carpeta del proyecto web. Los tres plugins se llaman `afsd` (mismos comandos: `afsd init`, `/afsd:build`…): **no cargues dos a la vez** (`cxa` Apple, `caa` Android, `cwa` web).
 
@@ -52,12 +52,8 @@ Consejo: la primera spec, `diseno-base` (tokens de color, tipografía y componen
 ## Modelos (plan Pro)
 El workflow `/afsd:build` usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer. Se cambia en `MODELO_PENSAR` / `MODELO_HACER` al principio de `workflows/afsd-build.js`.
 
-## Mantener el núcleo igual en los tres plugins
-El núcleo (skills `afsd-*`, `check.sh`, hooks, `commands/`, el workflow y `tools/sync-core.sh`) es el mismo archivo en los tres repos.
-- Mejora el núcleo en **un** repo, haz commit y cópialo a los otros: `bash tools/sync-core.sh ../afsd-plugin` y `bash tools/sync-core.sh ../afsd-android`.
-- `bash tools/sync-core.sh --check ../afsd-plugin` dice qué difiere.
-- Lo que no es núcleo (este README, `plataforma.md`, presets, plantillas, skills `web-*`, `plugin.json`) es propio de este repo.
-- Regla del núcleo: nada de nombres de herramientas ni de plataforma; lo concreto se lee de `plataforma.md` o del bloque AFSD de `CLAUDE.md` del proyecto.
+## Núcleo
+El núcleo está en `core/` del monorepo y se edita solo allí; `tools/build.sh` monta `dist/web`. Ver el `README.md` de la raíz.
 
 ## Estructura que crea en cada proyecto
 ```
@@ -89,4 +85,3 @@ Con un proyecto real de `create-next-app` (Next 16.5, React 19, Tailwind 4) + Vi
 - Probar lo anterior en un proyecto nuevo.
 - El núcleo habla de «juego» en `afsd build plan` (`wiki/juego.md`): vale para cualquier web, pero el nombre podría hacerse neutral en una versión del núcleo.
 - Probar `afsd init`/`adopt` + `afsd arch define` con `web-astro` en un proyecto real (el primero: NYC Building Check, saliendo de rsc-harness).
-- `check.sh` (núcleo) ahora mira `.astro`/`.vue`/`.svelte`, ignora `.wrangler` y acepta `*` en las carpetas de las reglas: sincronizar con `tools/sync-core.sh` a `afsd-plugin` y `afsd-android`.

@@ -5,7 +5,7 @@ features divididas en specs pequeñas, cada una pasa por **spec → plan → imp
 para que un chat nuevo no gaste tokens en volver a investigar.
 Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.11.2), en pruebas.
 
-Es el mismo método que `afsd-plugin` (Apple). Las skills del método son **idénticas** en los dos plugins; lo propio de Android está en:
+Es el mismo método que AFSD para iOS y web: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de Android está en esta carpeta (`plataformas/android/`):
 
 | Archivo | Qué es |
 |---|---|
@@ -18,9 +18,9 @@ Es el mismo método que `afsd-plugin` (Apple). Las skills del método son **idé
 ## Cómo se usa
 En `~/.zshrc`:
 ```
-caa() { claude --plugin-dir ~/Repos/afsd-android "$@"; }
+caa() { bash ~/Repos/afsd-plugin/tools/build.sh -q android && claude --plugin-dir ~/Repos/afsd-plugin/dist/android "$@"; }
 ```
-Abre `caa` desde la carpeta del proyecto Android. Los dos plugins se llaman `afsd` (mismos comandos: `afsd init`, `/afsd:build`…): **no cargues los dos a la vez** (`cxa` para Apple, `caa` para Android).
+Abre `caa` desde la carpeta del proyecto Android. Los plugins de todas las plataformas se llaman `afsd` (mismos comandos: `afsd init`, `/afsd:build`…): **no cargues los dos a la vez** (`cxa` Apple, `caa` Android, `cwa` web).
 Opcional: el plugin de Claude Code para JetBrains funciona en Android Studio (diffs en el editor y diagnósticos); no hace falta para AFSD, que trabaja con Gradle y `adb` desde la terminal.
 
 **Requisitos.** Android Studio instalado (su JDK y su SDK; `test.sh` los encuentra solos), un proyecto creado con Android Studio y, para tests instrumentados y capturas, un emulador arrancado. `python3` del Mac.
@@ -44,12 +44,8 @@ Roborazzi no viene en la plantilla de Android Studio: el preset pregunta si se a
 El workflow `/afsd:build` usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer (preparar, código, verificar, primer arreglo, cerrar). `afsd auto` hace lo mismo con sus subagentes.
 Se cambia en `MODELO_PENSAR` / `MODELO_HACER` al principio de `workflows/afsd-build.js`.
 
-## Mantener el núcleo igual en los dos plugins
-El núcleo (skills `afsd-*`, `check.sh`, hooks, `commands/`, el workflow y `tools/sync-core.sh`) es el mismo archivo en los dos repos.
-- Mejora el núcleo en **un** repo, haz commit y copia hacia el otro: `bash tools/sync-core.sh ../afsd-plugin` (o al revés desde allí).
-- `bash tools/sync-core.sh --check ../afsd-plugin` dice qué difiere. Si el destino tiene cambios del núcleo sin commit, el script se niega a pisarlos.
-- Lo que no es núcleo (este README, `plataforma.md`, presets, plantillas, skills `android-*`, `plugin.json`) es propio de cada repo.
-- Regla del núcleo: nada de nombres de herramientas ni de plataforma; lo concreto se lee de `plataforma.md` (en `init`, `adopt`, `arch`, `build plan`) o del bloque AFSD de `CLAUDE.md` del proyecto (en el día a día, sin lecturas extra).
+## Núcleo
+El núcleo está en `core/` del monorepo y se edita solo allí; `tools/build.sh` monta `dist/android`. Ver el `README.md` de la raíz.
 
 ## Estructura que crea en cada proyecto
 ```

@@ -1,3 +1,6 @@
+# Plugins montados por tools/build.sh (se regeneran; nunca se editan)
+dist/
+
 # macOS
 .DS_Store
 ._*
@@ -9,6 +12,9 @@ _backup*.tar.gz
 __pycache__/
 *.pyc
 
+# Node
+node_modules/
+
 # Editores
 .idea/
 .vscode/
@@ -16,7 +22,7 @@ __pycache__/
 
 # Temporales
 *.tmp
-hooks/debug.log
+debug.log
 
 # Salidas de Claude
 Claude outputs/

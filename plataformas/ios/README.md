@@ -2,14 +2,14 @@
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
 Autor: Carlos. Estado: versión 0.11.2, en pruebas.
-Hay una versión para Android con el mismo núcleo: repo `afsd-android` (ver **Núcleo común y plataformas**).
+Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
 - **Claude Code:** en `~/.zshrc`, junto a `cx` (que carga el plugin oficial de Xcode):
-  `cxa() { cx --plugin-dir ~/Repos/afsd-plugin "$@"; }` → `cx` sin AFSD, `cxa` con AFSD.
-  Lee esta carpeta directamente: los cambios en las skills se notan al abrir una sesión nueva, sin reinstalar.
+  `cxa() { bash ~/Repos/afsd-plugin/tools/build.sh -q ios && cx --plugin-dir ~/Repos/afsd-plugin/dist/ios "$@"; }` → `cx` sin AFSD, `cxa` con AFSD.
+  El alias regenera `dist/ios` (unos milisegundos) y lo carga: los cambios en las skills se notan al abrir una sesión nueva, sin reinstalar.
   Las skills se invocan escribiendo `afsd init`, `afsd plan`… o como `/afsd:afsd-plan`.
-- **Xcode (opcional):** Settings → Intelligence → Plug-ins → Add Plug-in… Xcode guarda su propia copia: quitar y volver a añadir tras cada cambio. Los hooks probablemente no se ejecutan ahí.
+- **Xcode (opcional):** Settings → Intelligence → Plug-ins → Add Plug-in… Elige la carpeta `dist/ios` (tras `bash tools/build.sh ios`). Xcode guarda su propia copia: quitar y volver a añadir tras cada cambio. Los hooks probablemente no se ejecutan ahí.
 
 ## Hooks (Claude Code)
 `hooks/hooks.json` + `hooks/afsd_hook.py` (python3 de macOS). Solo actúan en proyectos con `02-DOCS/wiki/estado.md`; ante cualquier error no bloquean nada.
@@ -92,11 +92,11 @@ Todo va en serie (un proyecto de Xcode y un simulador): no hace specs en paralel
 
 ## Núcleo común y plataformas
 Desde 0.11.0, AFSD tiene un **núcleo** igual para todas las plataformas y un **adaptador** por plataforma:
-- **Núcleo** (idéntico en `afsd-plugin` y `afsd-android`): skills `afsd-*`, `skills/afsd-arch/check.sh` (Swift y Kotlin; huella con Xcode/SPM y Gradle), `hooks/`, `commands/`, `workflows/afsd-build.js` y `tools/sync-core.sh`. No nombra herramientas ni plataforma.
+- **Núcleo** (`core/` del monorepo, una sola copia para todas las plataformas): skills `afsd-*`, `skills/afsd-arch/check.sh`, `hooks/`, `commands/` y `workflows/afsd-build.js`. No nombra herramientas ni plataforma.
 - **Adaptador**: `plataforma.md` (proyecto, `test.sh`, comprobaciones, `.gitignore`, líneas del bloque AFSD de `CLAUDE.md`, mapa, tecnología, pagos, permisos y extensiones de código para el hook), el preset de `afsd-arch/presets/` y las skills de código.
 - **Coste en tokens:** `plataforma.md` solo lo leen `init`/`adopt` (una vez por proyecto), `arch` y `build plan`. En el día a día las skills remiten al bloque AFSD de `CLAUDE.md`, que ya está en contexto: ninguna lectura extra.
-- **Sincronizar:** mejora el núcleo en un repo, commit, y `bash tools/sync-core.sh ../afsd-android` (o desde allí hacia aquí). `--check` solo compara; se niega a pisar cambios del núcleo sin commit en el destino.
-- Los dos plugins se llaman `afsd`: no los cargues a la vez (`cxa` para Apple, `caa` para Android).
+- **Montaje:** `bash tools/build.sh [plataforma]` copia `core/` + `plataformas/<p>/` a `dist/<p>` (no versionado). Falla si una plataforma repite un archivo del núcleo.
+- Todos los plugins se llaman `afsd`: no cargues dos a la vez (`cxa` Apple, `caa` Android, `cwa` web).
 
 ## Estructura que crea en cada proyecto
 ```
