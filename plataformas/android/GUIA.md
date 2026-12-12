@@ -32,6 +32,14 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
    Parar al acabar la spec: `/afsd:stop`; seguir: `/afsd:resume` y `/afsd:build`. Decisiones `[bloqueante]` en `decisions.md`: cámbialas a `[decidido]` y relanza.
 4. `/clear` → `afsd build report` → prueba lo que diga → ajustes con `afsd quick` o `afsd feature`. Merge de `afsd/build` tú.
 
+## 7. Pasar una app de iOS a Android
+1. Android Studio → New Project → Empty Activity (Kotlin, Compose). *Package name*: el *bundle id* de iOS en minúsculas. *Minimum SDK*: en *Help me choose*, el más alto que llegue al 90 % de dispositivos. `git init` y commit.
+2. `afsd init` → `/clear` → `afsd arch define` → commit.
+3. `/clear` → `afsd port <ruta de la app iOS>`: lee la app de iOS sin tocarla, escribe `docs/port/diseno.md` y `02-DOCS/wiki/port.md` y te hace las preguntas de una vez (librerías fuera de la lista, push, analítica, *pinning*…) → `apruebo el port` → commit.
+4. `/clear` → `afsd build plan docs/port/diseno.md` y sigue como en 6. Al final, `docs/port/play-store.md` es la lista de lo que pide Play Console.
+5. Mejoras del convertidor: `afsd port`, `afsd close` y `afsd build report` te enseñan las `[propuesta]` de `02-DOCS/wiki/port-mejoras.md`. Las que aceptes, aplícalas en el repo del plugin (`cd ~/Repos/afsd-plugin && claude`): «aplica las mejoras de `<ruta del proyecto>/02-DOCS/wiki/port-mejoras.md`».
+6. ¿Otros modelos en este proyecto? `02-DOCS/modelos.json`, p. ej. `{"coder": {"model": "opus"}}` (formato en `afsd-build`).
+
 ## Si algo va raro
 - `afsd ping` → plataforma, versión, hooks y proyecto.
 - `01-TOOLS/build/test.sh` sale con 124 → test colgado: ejecuta por clase (`test.sh :app '*NombreTest'`) para encontrarlo.

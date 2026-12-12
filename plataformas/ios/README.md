@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.12.0, en pruebas.
+Autor: Carlos. Estado: versión 0.13.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -139,6 +139,16 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.13.0 (núcleo)
+- **`afsd port <ruta del origen>`** (skill nueva): rehace en esta plataforma una app de otra. Lee el origen (solo lectura), escribe `docs/port/diseno.md` (diseño funcional con `Origen:` por sección, defectos que no se copian y features en orden) y `02-DOCS/wiki/port.md`, hace las preguntas de una vez y deja `afsd build plan docs/port/diseno.md`. Lo propio de cada plataforma va en la sección **Port** de `plataforma.md` y en `skills/afsd-port/origen-<plataforma>.md`; de momento solo Android (origen iOS). En iOS y web dice que no está disponible.
+- `afsd build plan` lee `port.md` si existe y no repite sus preguntas.
+- **Agente `afsd-port-reader`** (Sonnet · high, solo lectura): lee los bloques de un origen grande en paralelo; juntar, los defectos y las preguntas siguen en la sesión.
+- **Dificultad mínima en ports:** las zonas que `port.md` marca como siempre `alta` (las fija la sección **Port** de cada plataforma) van con Opus aunque parezcan mecánicas.
+- **Revisor de ports:** además de la spec, compara el comportamiento con el `Origen:` de su § (en `agents/afsd-reviewer.md` y en el workflow).
+- **Mejoras del convertidor:** lo que el plugin pudo hacer mejor se anota como `[propuesta]` en `02-DOCS/wiki/port-mejoras.md` del proyecto; `afsd port`, `afsd close` y `afsd build report` preguntan cuáles se aceptan, y se aplican en este repo con «aplica las mejoras de `<ruta>`» (ver `CLAUDE.md` de la raíz). Nunca se cambia el plugin desde un proyecto.
+- **Modelos por proyecto:** `02-DOCS/modelos.json` (opcional) cambia modelo y effort de los papeles que nombra, en `/afsd:build` (lo lee el agente de preparación; avisa de lo que no entiende) y en `plan`, `close`, `quick`, `auto` y `port`. Formato en `afsd-build`.
+- Probado: sintaxis del workflow y la función que aplica `modelos.json` (válido, inválido, papel o effort desconocido). Sin probar en real: `afsd port` y los agentes.
 
 ## Cambios en 0.12.0 (núcleo)
 - **Agentes por fase** (`agents/`), cada uno con su modelo y effort: `afsd-planner` (Opus · high), `afsd-coder` (Sonnet · medium), `afsd-coder-alta` (Opus · high), `afsd-reviewer` (Opus · high, solo lectura) y `afsd-closer` (Sonnet · low). La sesión no cambia de modelo, así que no pierde la caché; los agentes reciben rutas de archivos, no la conversación.

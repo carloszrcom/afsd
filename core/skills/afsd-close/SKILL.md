@@ -12,6 +12,7 @@ Si tienes la herramienta de subagentes, este chat orquesta y no lee código ni l
 - Paso 3: aquí, con el usuario.
 - Pasos 4–5: `afsd-closer`. Pásale las correcciones o sorpresas de esta conversación para las lecciones; si devuelve una regla para `CLAUDE.md`, pregúntala aquí.
 - Paso 6: aquí, con confirmación del usuario.
+Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente).
 Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
 
 ## 1. Leer lo mínimo
@@ -60,6 +61,7 @@ Cuando confirme, pásalos a `[x]` con "(revisado por el usuario)".
 ```
 
 ## 6. Commit
+Si `02-DOCS/wiki/port-mejoras.md` tiene líneas `[propuesta]` de esta spec, enséñalas antes y pregunta cuáles se aceptan (`[aceptada]` o `[descartada]`); entran en el mismo commit.
 Muestra los archivos cambiados (incluida la nota de sesión) y pide confirmación. Luego un commit:
 `feat(<feature>): <spec> — <resumen en una línea>`. No hagas push.
 

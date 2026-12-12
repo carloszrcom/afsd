@@ -16,7 +16,7 @@ Si no cabe (o si cambia comportamiento de una spec ya hecha), dilo en una línea
 - Crea el marcador `02-DOCS/.quick` (`touch`): el hook de AFSD no pedirá confirmación al editar código mientras sea reciente. Bórralo al terminar (con `rm`, o con `rm` fallido, déjalo: caduca en 30 min).
 
 ## 3. Hacer y comprobar
-Si tienes la herramienta de subagentes, lanza `afsd-coder` (agente del plugin, `afsd:afsd-coder`) con el cambio, los archivos y lo de abajo; si falla, reintenta con el fallo exacto, como máximo 3 intentos (el último con `afsd-coder-alta`), y después para y explícalo. Sin ella, hazlo aquí:
+Si tienes la herramienta de subagentes, lanza `afsd-coder` (agente del plugin, `afsd:afsd-coder`; papeles de `02-DOCS/modelos.json` como dice `afsd-plan`) con el cambio, los archivos y lo de abajo; si falla, reintenta con el fallo exacto, como máximo 3 intentos (el último con `afsd-coder-alta`), y después para y explícalo. Sin ella, hazlo aquí:
 - Haz el cambio. Si arregla un fallo, añade o ajusta el test que lo habría detectado.
 - Ejecuta los tests afectados (herramientas del bloque AFSD de `CLAUDE.md`; si no, `01-TOOLS/build/test.sh`) y `bash 01-TOOLS/arch/check.sh`.
 - No marques como hecho sin esa prueba. Si falla, corrige; si no se resuelve a los 2 intentos, para y explícalo.

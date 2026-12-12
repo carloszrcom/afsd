@@ -17,6 +17,7 @@ Si falta `02-DOCS/`, di que antes hay que crear el proyecto en su IDE y ejecutar
 1. **Leer lo mínimo:** `estado.md`, `arquitectura.md` y el documento de diseño. Si el documento pasa de unas 300 líneas, que lo lea un subagente y te devuelva el resumen del paso 2.
    Si las **Reglas** de `arquitectura.md` están pendientes, di que primero va `afsd arch define` y para.
    Lee también `plataforma.md` de la raíz del plugin (dos carpetas por encima del *Base directory* de esta skill): sus secciones **Tecnología**, **Pagos** y **Permisos** se usan abajo.
+   Si existe `02-DOCS/wiki/port.md`, el documento viene de `afsd port`: léelo; sus decisiones `[decidido]` ya están tomadas (no las preguntes otra vez) y §13 del documento es el orden de features de partida.
 2. **Resumen del juego:** escribe `02-DOCS/wiki/juego.md` (máx. 60 líneas): concepto, bucle de juego, mecánicas, pantallas, economía (moneda del juego frente a compras con dinero real), contenido y fuera de alcance; en cada sección, la referencia `§` a la parte del documento que la detalla.
    Las vueltas de `next` leen este resumen y solo la `§` que necesitan, nunca el documento entero. Añade en `index.md` una línea a `juego.md` y al roadmap.
 3. **Tecnología:** atente a lo que ya hay (proyecto, `arquitectura.md`, los frameworks de la sección **Tecnología** de `plataforma.md`).
@@ -58,7 +59,8 @@ Para resolverla: en `decisions.md` cambia `[bloqueante]` por `[decidido]` (puede
 
 ## Tests y coste
 Cada spec ejecuta solo los tests de su zona; la **suite completa** se ejecuta en la última spec de cada feature (y en la última de la tanda si usas `maxSpecs`). Si una ejecución no termina, el verificador la abandona y devuelve los tests colgados (empezados sin resultado) para que el agente de arreglo les ponga límite de tiempo.
-**Modelos y effort:** Cada fase la hace un agente con su modelo y effort: Opus para la spec, el plan, la revisión, las tareas de dificultad alta y el último arreglo; Sonnet para el código fácil, verificar y cerrar. Se cambia en `PAPEL`, al principio de `workflows/afsd-build.js`; `afsd plan`, `close`, `quick` y `auto` usan los mismos agentes (`agents/afsd-*.md`).
+**Modelos y effort:** Cada fase la hace un agente con su modelo y effort: Opus para la spec, el plan, la revisión, las tareas de dificultad alta y el último arreglo; Sonnet para el código fácil, verificar y cerrar. Se cambia para todos los proyectos en `PAPEL`, al principio de `workflows/afsd-build.js` (en `core/` del repo del plugin, nunca en `dist/`); `afsd plan`, `close`, `quick`, `auto` y `port` usan los mismos agentes (`agents/afsd-*.md`).
+**Modelos por proyecto:** `02-DOCS/modelos.json` (opcional) cambia solo los papeles que nombra, en el workflow y en las skills: `{"coder": {"model": "opus", "effort": "high"}, "reviewer": {"effort": "xhigh"}}`. Papeles: `spec`, `planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`. Modelos: `opus`, `sonnet`, `haiku`, `fable`. Effort: `low`, `medium`, `high`, `xhigh`, `max`. El workflow avisa en su primera línea de los valores que no entiende y los ignora.
 Tras cada spec se añade una línea a `02-DOCS/build/coste.md` (minutos, rondas de código, arreglos, tests). Los **tokens** por spec no los ve el script: míralos en `/workflows`.
 
 ## Modo report
@@ -68,5 +70,6 @@ Lee `_roadmap.md`, `02-DOCS/build/revision.md`, las líneas `[revisar]` de `deci
 - specs pendientes de decisión (líneas `[bloqueante]` de `decisions.md`) y cómo resolverlas (`[decidido]`);
 - coste: resumen de `02-DOCS/build/coste.md` (specs más caras o con más arreglos);
 - decisiones a revisar y reglas propuestas para `CLAUDE.md` (se aplican con `afsd lessons review`);
-- pagos: `pagos-revenuecat` está escrita y aparcada → cuando quieras, `afsd feature pagos-revenuecat`.
+- pagos: `pagos-revenuecat` está escrita y aparcada → cuando quieras, `afsd feature pagos-revenuecat`;
+- si existe `02-DOCS/wiki/port-mejoras.md`: sus líneas `[propuesta]`; pregunta cuáles se aceptan, márcalas `[aceptada]` o `[descartada]` y, si hay aceptadas, di que se aplican en el repo del plugin con «aplica las mejoras de `<ruta absoluta de port-mejoras.md>`».
 Termina con **Siguiente** y el prompt exacto (normalmente: probar en el dispositivo de pruebas (simulador, emulador o navegador) y luego `afsd quick <ajuste>` o `afsd feature <cambio>`).

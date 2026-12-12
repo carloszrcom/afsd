@@ -10,6 +10,7 @@ Si tienes la herramienta de subagentes, este chat solo orquesta: no lee código,
 - Pasos 1–2: `afsd-planner`. Con su resumen, haz aquí el paso 3. Si el usuario pide cambios pequeños, edítalos aquí en el plan; si son grandes, vuelve a lanzar `afsd-planner` con lo que pide.
 - Paso 4: por tandas de como máximo 3 tareas `[ ]` consecutivas de la misma dificultad: `baja` → `afsd-coder`, `alta` → `afsd-coder-alta`. Una tanda detrás de otra, nunca en paralelo.
 - Si una tanda falla, reintenta con el fallo exacto en el prompt: como máximo 3 intentos por tarea, el último con `afsd-coder-alta`. Después para, deja `estado.md` en esa tarea y pásaselo al usuario.
+Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente).
 Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
 
 ## 1. Leer lo mínimo
@@ -29,7 +30,7 @@ Estado: borrador
 ```
 Reglas:
 - Cada tarea es pequeña y tiene una comprobación concreta.
-- Dificultad `alta` si la tarea toca concurrencia, persistencia o modelo de datos, lógica no trivial (reglas del juego, cálculos, estados), más de 3 archivos, o algo que la spec deja abierto; si no, `baja`. Ante la duda, `baja`: si falla, el reintento ya sube a `alta`. Una tarea sin dificultad (planes antiguos) cuenta como `baja`.
+- Dificultad `alta` si la tarea toca concurrencia, persistencia o modelo de datos, lógica no trivial (reglas del juego, cálculos, estados), más de 3 archivos, algo que la spec deja abierto, o una zona que `02-DOCS/wiki/port.md` marca como siempre `alta`; si no, `baja`. Ante la duda, `baja`: si falla, el reintento ya sube a `alta`. Una tarea sin dificultad (planes antiguos) cuenta como `baja`.
 - Cada criterio de aceptación está cubierto por al menos una tarea.
 - Primero tests o modelo, después vista, al final integración.
 - Si la spec tiene `Modifica:`, incluye una tarea para actualizar los tests existentes que dejan de ser ciertos (y para añadir los nuevos).
