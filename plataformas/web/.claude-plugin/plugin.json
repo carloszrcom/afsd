@@ -1,0 +1,17 @@
+{
+  "name": "afsd",
+  "displayName": "AFSD Web",
+  "description": "Feature-Spec Development for the web (Next.js + TypeScript + Tailwind + shadcn/ui, Vitest, Playwright): spec, plan, implement, verify and close, with project memory in 02-DOCS, a checkable architecture contract and visual checks in the browser.",
+  "version": "0.1.1",
+  "author": {
+    "name": "Carlos"
+  },
+  "keywords": [
+    "sdd",
+    "spec",
+    "web",
+    "nextjs",
+    "typescript",
+    "tailwind"
+  ]
+}
