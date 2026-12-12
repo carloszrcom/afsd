@@ -3,7 +3,7 @@
 Plugin de **Claude Code** para hacer webs y apps web con **Next.js o Astro + TypeScript + Tailwind + shadcn/ui** con el método AFSD:
 features divididas en specs pequeñas, cada una pasa por **spec → plan → implementación → cierre**, y la memoria del proyecto vive en `02-DOCS`
 para que un chat nuevo no gaste tokens en volver a investigar.
-Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.11.2), en pruebas.
+Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.12.0), en pruebas.
 
 Es el mismo método que AFSD para iOS y Android: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de la web está en esta carpeta (`plataformas/web/`):
 
@@ -50,7 +50,7 @@ Consejo: la primera spec, `diseno-base` (tokens de color, tipografía y componen
 | Arquitectura | `bash 01-TOOLS/arch/check.sh` (reglas `deny`/`only` sobre los `import`; huella con carpetas y dependencias de `package.json`) | no |
 
 ## Modelos (plan Pro)
-El workflow `/afsd:build` usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer. Se cambia en `MODELO_PENSAR` / `MODELO_HACER` al principio de `workflows/afsd-build.js`.
+Cada fase la hace un agente con su modelo y effort: Opus para la spec, el plan, la revisión, las tareas de dificultad alta y el último arreglo; Sonnet para el código fácil, verificar y cerrar. Se cambia en `PAPEL`, al principio de `workflows/afsd-build.js`; `afsd plan`, `close`, `quick` y `auto` usan los mismos agentes (`agents/afsd-*.md`).
 
 ## Núcleo
 El núcleo está en `core/` del monorepo y se edita solo allí; `tools/build.sh` monta `dist/web`. Ver el `README.md` de la raíz.

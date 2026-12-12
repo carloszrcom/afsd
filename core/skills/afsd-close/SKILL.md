@@ -5,6 +5,15 @@ description: Use when the user says "afsd close" or all tasks of the active spec
 
 # afsd-close
 
+## Reparto por agentes (Claude Code)
+Si tienes la herramienta de subagentes, este chat orquesta y no lee código ni logs: pasa a cada agente la ruta de la spec (agentes del plugin, `afsd:<nombre>`).
+- Paso 2: `afsd-closer` verifica y devuelve los criterios.
+- Si todo pasa, `afsd-reviewer` revisa la spec contra los cambios. Si algo falla o no aprueba, `afsd-coder` arregla con los problemas exactos en el prompt (el último intento, con `afsd-coder-alta`) y se vuelve a verificar y revisar: como máximo 3 rondas, después para y pásaselo al usuario.
+- Paso 3: aquí, con el usuario.
+- Pasos 4–5: `afsd-closer`. Pásale las correcciones o sorpresas de esta conversación para las lecciones; si devuelve una regla para `CLAUDE.md`, pregúntala aquí.
+- Paso 6: aquí, con confirmación del usuario.
+Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
+
 ## 1. Leer lo mínimo
 Lee `02-DOCS/wiki/estado.md`, la spec activa, su `.plan.md` y `_feature.md`.
 Si quedan tareas `[ ]` en el plan, dilo y para. Si no hay plan, avísalo y sigue con los criterios de la spec.

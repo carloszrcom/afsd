@@ -5,6 +5,13 @@ description: Use when the user says "afsd plan" or wants to plan or continue imp
 
 # afsd-plan
 
+## Reparto por agentes (Claude Code)
+Si tienes la herramienta de subagentes, este chat solo orquesta: no lee código, pasa a cada agente la ruta de la spec y lo que toca, y muestra una línea de progreso por agente. Son agentes del plugin (`afsd:<nombre>`), cada uno con su modelo y effort.
+- Pasos 1–2: `afsd-planner`. Con su resumen, haz aquí el paso 3. Si el usuario pide cambios pequeños, edítalos aquí en el plan; si son grandes, vuelve a lanzar `afsd-planner` con lo que pide.
+- Paso 4: por tandas de como máximo 3 tareas `[ ]` consecutivas de la misma dificultad: `baja` → `afsd-coder`, `alta` → `afsd-coder-alta`. Una tanda detrás de otra, nunca en paralelo.
+- Si una tanda falla, reintenta con el fallo exacto en el prompt: como máximo 3 intentos por tarea, el último con `afsd-coder-alta`. Después para, deja `estado.md` en esa tarea y pásaselo al usuario.
+Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
+
 ## 1. Leer lo mínimo
 Lee `02-DOCS/wiki/estado.md`, la nota más reciente de `02-DOCS/sessions/` si es de esta spec, la spec activa y `arquitectura.md`.
 Si la spec no está `aprobada`, dilo y para. Si ya existe su `.plan.md` aprobado, salta al paso 4 (continuar).
@@ -15,13 +22,14 @@ Si la spec no está `aprobada`, dilo y para. Si ya existe su `.plan.md` aprobado
 # Plan: <NN>-<spec>
 Estado: borrador
 ## Tareas
-- [ ] T1 <qué> · Archivos: <rutas> · Comprobación: <test o paso concreto> · (cubre C1)
+- [ ] T1 <qué> · Dificultad: baja · Archivos: <rutas> · Comprobación: <test o paso concreto> · (cubre C1)
 - [ ] T2 ...
 ## Riesgos
 ## Decisiones pendientes
 ```
 Reglas:
 - Cada tarea es pequeña y tiene una comprobación concreta.
+- Dificultad `alta` si la tarea toca concurrencia, persistencia o modelo de datos, lógica no trivial (reglas del juego, cálculos, estados), más de 3 archivos, o algo que la spec deja abierto; si no, `baja`. Ante la duda, `baja`: si falla, el reintento ya sube a `alta`. Una tarea sin dificultad (planes antiguos) cuenta como `baja`.
 - Cada criterio de aceptación está cubierto por al menos una tarea.
 - Primero tests o modelo, después vista, al final integración.
 - Si la spec tiene `Modifica:`, incluye una tarea para actualizar los tests existentes que dejan de ser ciertos (y para añadir los nuevos).

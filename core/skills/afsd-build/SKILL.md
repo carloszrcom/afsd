@@ -58,7 +58,7 @@ Para resolverla: en `decisions.md` cambia `[bloqueante]` por `[decidido]` (puede
 
 ## Tests y coste
 Cada spec ejecuta solo los tests de su zona; la **suite completa** se ejecuta en la última spec de cada feature (y en la última de la tanda si usas `maxSpecs`). Si una ejecución no termina, el verificador la abandona y devuelve los tests colgados (empezados sin resultado) para que el agente de arreglo les ponga límite de tiempo.
-**Modelos:** el workflow usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer (preparar, código, verificar, primer arreglo, cerrar). Se cambia en `MODELO_PENSAR` y `MODELO_HACER` al principio de `workflows/afsd-build.js` (`null` = el modelo de la sesión).
+**Modelos y effort:** Cada fase la hace un agente con su modelo y effort: Opus para la spec, el plan, la revisión, las tareas de dificultad alta y el último arreglo; Sonnet para el código fácil, verificar y cerrar. Se cambia en `PAPEL`, al principio de `workflows/afsd-build.js`; `afsd plan`, `close`, `quick` y `auto` usan los mismos agentes (`agents/afsd-*.md`).
 Tras cada spec se añade una línea a `02-DOCS/build/coste.md` (minutos, rondas de código, arreglos, tests). Los **tokens** por spec no los ve el script: míralos en `/workflows`.
 
 ## Modo report

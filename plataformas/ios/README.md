@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.11.2, en pruebas.
+Autor: Carlos. Estado: versión 0.12.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -50,7 +50,7 @@ Cada skill termina con **Siguiente — en este chat / en un chat nuevo** y el pr
 Le das el documento de diseño (`.md`) y AFSD construye la app entera con el **workflow** `/afsd:build`: recorre el roadmap spec a spec y cada fase la hace un **agente nuevo**, con el contexto limpio.
 Lo que devuelve cada agente (un JSON validado) se queda en variables del script, no en tu chat: la conversación no crece aunque el juego tenga 50 specs. Los pagos quedan **preparados** (un stub con la forma de RevenueCat), sin implementar.
 
-**Modelos (plan Pro).** El workflow usa **Opus** para pensar (spec, plan, revisor y el último arreglo) y **Sonnet** para hacer (preparar, código, verificar, primer arreglo, cerrar): `MODELO_PENSAR` y `MODELO_HACER` al principio de `workflows/afsd-build.js` (`null` = el de la sesión). `afsd auto` hace lo mismo con sus subagentes.
+**Modelos y effort (plan Pro).** Cada fase la hace un agente con su modelo y effort: Opus para la spec, el plan, la revisión, las tareas de dificultad alta y el último arreglo; Sonnet para el código fácil, verificar y cerrar. Se cambia en `PAPEL`, al principio de `workflows/afsd-build.js`; `afsd plan`, `close`, `quick` y `auto` usan los mismos agentes (`agents/afsd-*.md`).
 
 **Requisitos.** Workflows dinámicos de Claude Code (en el plan Pro, actívalos en `/config` → Dynamic workflows). MCP de Xcode activo (Settings → Intelligence). En Xcode, elige el **simulador** con el que quieres probar.
 
@@ -139,6 +139,14 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.12.0 (núcleo)
+- **Agentes por fase** (`agents/`), cada uno con su modelo y effort: `afsd-planner` (Opus · high), `afsd-coder` (Sonnet · medium), `afsd-coder-alta` (Opus · high), `afsd-reviewer` (Opus · high, solo lectura) y `afsd-closer` (Sonnet · low). La sesión no cambia de modelo, así que no pierde la caché; los agentes reciben rutas de archivos, no la conversación.
+- **Dificultad por tarea** en el plan (`Dificultad: baja | alta`): las `alta` las hace Opus. Planes antiguos sin dificultad: cuentan como `baja`.
+- **`afsd plan`, `close`, `quick` y `auto` delegan en los agentes** en Claude Code (sin herramienta de subagentes, todo sigue en el chat). `afsd close` y `afsd auto` añaden la revisión independiente. Reintentos: como máximo 3, el último con Opus; después, al usuario.
+- **`/afsd:build`:** `PAPEL` (modelo y effort por papel) sustituye a `MODELO_PENSAR`/`MODELO_HACER`; elige el agente según la dificultad de la tarea; hasta 3 arreglos.
+- **Hook `PreCompact`:** antes de compactar pide al resumen que conserve la tarea en curso, las decisiones y correcciones sin anotar y el siguiente paso.
+- Probado: workflow con agentes simulados (papeles, dificultad y arreglos) y el hook con entradas simuladas. Sin probar en real: los agentes del plugin.
 
 ## Cambios en 0.11.2 (núcleo)
 - **`check.sh --tocados`:** lista solo las violaciones en archivos cambiados desde el último commit (incluidos los nuevos), cuenta las anteriores y avisa de las retro-specs de `02-DOCS/specs/_actual/` que mencionan esos archivos. Lo usan `afsd-close` y `afsd auto`. **Proyectos ya creados:** vuelve a copiar `check.sh` de la skill `afsd-arch` a `01-TOOLS/arch/` para tenerlo; sin él, `afsd-close` usa el modo normal.

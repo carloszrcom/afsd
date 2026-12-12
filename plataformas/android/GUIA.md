@@ -20,7 +20,7 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 4. Chat nuevo: `afsd close` → `confirmado, todo correcto` → `haz el commit`
 
 ## 4. Feature en automático
-`afsd auto <idea>` (o `--plan`) → `apruebo la spec` → los subagentes hacen el resto (plan con Opus, código y verificación con Sonnet) → pruebas lo visual → `confirmado` → `haz el commit`.
+`afsd auto <idea>` (o `--plan`) → `apruebo la spec` → los subagentes hacen el resto (plan, revisión y tareas difíciles con Opus; código fácil, verificación y cierre con Sonnet) → pruebas lo visual → `confirmado` → `haz el commit`.
 
 ## 5. Cambio pequeño
 `afsd quick <cambio>`: hasta ~3 archivos, tests + `check.sh` + commit con confirmación.

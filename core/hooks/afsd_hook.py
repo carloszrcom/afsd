@@ -4,6 +4,7 @@
 session-start  inyecta estado.md, las 5 últimas lecciones sin promover y la nota de sesión más reciente (ahorra lecturas al empezar).
 pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
+pre-compact    antes de compactar, pide al resumen que conserve el estado de la spec (tarea en curso, decisiones y correcciones aún sin anotar).
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
 
 Compatible con el python3 de macOS (3.9). Ante cualquier error, no bloquea nada.
@@ -133,6 +134,19 @@ def pre_edit(data):
     }})
 
 
+def pre_compact(data):
+    """La salida de PreCompact son instrucciones para el resumen de la compactación."""
+    root = raiz(data)
+    estado = leer(ruta_estado(root)).strip()
+    if not estado:
+        return
+    sys.stdout.write(
+        "Proyecto AFSD. En el resumen conserva, en pocas líneas: feature y spec activas, fase, la tarea del plan "
+        "en curso (T<n>) y si su comprobación pasó, las decisiones y correcciones del usuario de esta conversación "
+        "que aún no estén en `decisions.md` o `lessons.md`, y el siguiente paso exacto. Lo que ya está en archivos "
+        "de 02-DOCS (spec, plan, estado) no hace falta copiarlo: basta su ruta.\n\nEstado actual:\n" + estado[:1500])
+
+
 def ultima_respuesta(transcript_path):
     textos = []
     try:
@@ -187,7 +201,7 @@ def main():
     modo = sys.argv[1] if len(sys.argv) > 1 else ""
     data = leer_entrada()
     try:
-        {"session-start": session_start, "pre-edit": pre_edit, "stop": stop}.get(modo, lambda d: None)(data)
+        {"session-start": session_start, "pre-edit": pre_edit, "pre-compact": pre_compact, "stop": stop}.get(modo, lambda d: None)(data)
     except Exception:
         pass
     return 0
