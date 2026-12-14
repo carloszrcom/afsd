@@ -18,7 +18,7 @@ Si no cabe (o si cambia comportamiento de una spec ya hecha), dilo en una línea
 ## 3. Hacer y comprobar
 Si tienes la herramienta de subagentes, lanza `afsd-coder` (agente del plugin, `afsd:afsd-coder`; papeles de `02-DOCS/modelos.json` como dice `afsd-plan`) con el cambio, los archivos y lo de abajo; si falla, reintenta con el fallo exacto, como máximo 3 intentos (el último con `afsd-coder-alta`), y después para y explícalo. Sin ella, hazlo aquí:
 - Haz el cambio. Si arregla un fallo, añade o ajusta el test que lo habría detectado.
-- Ejecuta los tests afectados (herramientas del bloque AFSD de `CLAUDE.md`; si no, `01-TOOLS/build/test.sh`) y `bash 01-TOOLS/arch/check.sh`.
+- Ejecuta los tests que diga `bash 01-TOOLS/tests/tests-afectados.sh` (si no existe, cópialo de la carpeta de la skill `afsd-close`; obedece su `Decisión:` como dice `afsd-close` paso 2, con las herramientas del bloque AFSD de `CLAUDE.md`; si no, `01-TOOLS/build/test.sh`) y `bash 01-TOOLS/arch/check.sh`.
 - No marques como hecho sin esa prueba. Si falla, corrige; si no se resuelve a los 2 intentos, para y explícalo.
 - Si algo es visual, dilo: queda para que el usuario lo compruebe.
 

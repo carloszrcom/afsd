@@ -124,7 +124,7 @@ async function construir(s, id, completa) {
   let arreglos = 0
   const ambito = completa
     ? 'ejecuta TODOS los tests (la suite completa, como dice CLAUDE.md): esta spec cierra su feature'
-    : 'ejecuta solo los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado), con el comando de tests de una tarea de CLAUDE.md; la suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
+    : 'ejecuta los tests que decide bash 01-TOOLS/tests/tests-afectados.sh (si no existe, cópialo de skills/afsd-close/tests-afectados.sh del plugin) y obedece su línea Decisión como dice afsd-close paso 2; sin mapa ni script, los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado). La suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
 
   const spec = await paso('spec', `Paso SPEC de ${id}. Carga la skill afsd-feature (herramienta Skill) y haz sus pasos 1, 4 y 5 para la spec ${s.spec} de la feature ${s.feature}, con estas reglas del modo build:
 - usa 02-DOCS/wiki/juego.md y solo la sección § del documento de diseño (ruta en la línea "Fuente:" del roadmap; si es relativa a 02-DOCS/specs, resuélvela desde ahí; el archivo existe, no digas que no está disponible sin comprobarlo con Read) que cubre esta spec;

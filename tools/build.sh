@@ -24,7 +24,7 @@ for p in "$@"; do
   trap 'rm -rf "$TMP"' EXIT
   rsync -a --exclude .DS_Store --exclude '__pycache__' --exclude debug.log "$RAIZ/core/" "$TMP/"
   rsync -a --exclude .DS_Store "$PLAT/" "$TMP/"
-  chmod +x "$TMP/skills/afsd-arch/check.sh"
+  chmod +x "$TMP/skills/afsd-arch/check.sh" "$TMP/skills/afsd-close/tests-afectados.sh"
   [ -d "$TMP/plantillas" ] && chmod +x "$TMP"/plantillas/*.sh 2>/dev/null || true
   mkdir -p "$RAIZ/dist/$p"
   # --delete quita lo que ya no está en las fuentes; debug.log y la caché de python se conservan.
