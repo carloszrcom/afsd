@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.15.0, en pruebas.
+Autor: Carlos. Estado: versión 0.16.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -139,6 +139,13 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.16.0 (núcleo): no repetir tests, cierres pequeños sin agentes, contexto fijo a la vista
+- **Registro de resultados:** `tests-afectados.sh --registrar "<acción>" "<N> pasados, <M> fallidos"` anota cada orden ejecutada con la huella del código que pide tests (local, en `.git/afsd-tests.txt`). Si ese código no cambia, la orden sale «ya verde» y, si lo están todas, `Decisión: registrada`: `afsd close` cita el registro y no repite los tests. Cambiar specs o docs no lo invalida; cambiar código sí. `afsd plan` ejecuta y registra las órdenes al acabar la última tarea.
+- **Cierre pequeño en el mismo chat:** con `nada` o `registrada` (o cierre sin tests pedido por el usuario) y ≤ 8 criterios, `afsd close` no lanza `afsd-closer`. El revisor solo se salta con `nada`.
+- **`check.sh` ignora `.claude/worktrees/`** (copias de trabajo de Claude Code: daban violaciones ajenas y cambiaban la huella). La primera vez puede decir *Huella: cambiada* en proyectos con worktrees: guárdala de nuevo.
+- **Scripts al día:** `check.sh` y `tests-afectados.sh` se vuelven a copiar al proyecto si difieren de los del plugin (antes, solo si no existían, y un `check.sh` viejo ignoraba `--tocados`).
+- **Aviso de contexto fijo:** el hook Stop, una vez por sesión, avisa al usuario (sin gastar contexto) si hay 5 o más servidores MCP cargados, con cuántas herramientas trae cada uno.
 
 ## Cambios en 0.15.0 (núcleo): tests según el diff
 - **`tests-afectados.sh`** (skill `afsd-close`, se copia a `01-TOOLS/tests/`): mira `git diff` contra `HEAD` (más los archivos nuevos) y decide `nada`, `selección` o `todo` con el mapa del proyecto `01-TOOLS/tests/mapa.txt` (`<regex> => nada | todo | <orden>`, gana la primera regla; lo que no encaja cuenta como `todo`). Sin mapa: docs → nada, lo demás → todo. `--todo` fuerza la suite completa; `--desde <ref>` cambia la base.

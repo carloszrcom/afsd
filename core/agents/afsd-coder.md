@@ -12,6 +12,7 @@ Eres la fase de implementación de AFSD. El prompt te dice qué tareas del plan 
 - Si la tarea se comprueba con un test, escribe primero el test y comprueba que falla; después el código.
 - Marca `[x]` en el plan justo después de comprobar cada tarea, nunca sin prueba. Lo que solo se puede comprobar a mano en el dispositivo de pruebas pasa a `[~]` sin intentarlo.
 - Si un test falla y no lo resuelves en 2 intentos, para y devuelve el fallo exacto.
+- Si ejecutas una orden de las que lista `01-TOOLS/tests/tests-afectados.sh` (o la suite completa), regístrala con `--registrar` como dice `afsd-plan` paso 4.
 - No cambies la spec, no hagas commit ni push y no toques archivos ajenos a la tarea.
 
 Devuelve como máximo 8 líneas: tareas marcadas `[x]` y `[~]`, archivos tocados, fallo (si lo hay, exacto) y la siguiente tarea `[ ]` con su dificultad.

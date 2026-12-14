@@ -6,13 +6,16 @@ pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
 pre-compact    antes de compactar, pide al resumen que conserve el estado de la spec (tarea en curso, decisiones y correcciones aún sin anotar).
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
+               Una vez por sesión, si hay muchos servidores MCP cargados, se lo dice al usuario (systemMessage: no gasta contexto).
 
 Compatible con el python3 de macOS (3.9). Ante cualquier error, no bloquea nada.
 """
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 import time
 
 NOTA_RECIENTE_SEG = 20 * 60
@@ -21,6 +24,7 @@ MAX_CONTEXTO = 4000
 MAX_LECCIONES = 5
 MAX_LINEA_LECCION = 220
 EXTENSIONES_POR_DEFECTO = (".swift", ".kt", ".ts", ".tsx")
+UMBRAL_SERVIDORES_MCP = 5
 
 
 def leer_entrada():
@@ -179,6 +183,48 @@ def nota_en_ultimo_commit(root, nota):
     return os.path.relpath(nota, root).replace(os.sep, "/") in salida.split()
 
 
+def servidores_mcp(transcript_path):
+    """Servidores MCP con herramientas en la sesión, según las altas y bajas de herramientas diferidas del transcript.
+    Formato interno de Claude Code: si cambia, no se encuentra nada y no se avisa."""
+    nombres = set()
+    with open(transcript_path, encoding="utf-8") as f:
+        for linea in f:
+            if "deferred_tools_delta" not in linea:
+                continue
+            try:
+                a = json.loads(linea).get("attachment") or {}
+            except Exception:
+                continue
+            if a.get("type") == "deferred_tools_delta":
+                nombres |= set(a.get("addedNames") or [])
+                nombres -= set(a.get("removedNames") or [])
+    por_servidor = {}
+    for n in nombres:
+        m = re.match(r"mcp__(.+?)__", n)
+        if m:
+            por_servidor[m.group(1)] = por_servidor.get(m.group(1), 0) + 1
+    return por_servidor
+
+
+def aviso_mcp(data):
+    """Una vez por sesión: si hay muchos servidores MCP, lo dice al usuario. Devuelve el texto o None."""
+    sesion = re.sub(r"[^A-Za-z0-9-]", "", data.get("session_id") or "")
+    transcript = data.get("transcript_path") or ""
+    if not sesion or not os.path.isfile(transcript):
+        return None
+    marca = os.path.join(tempfile.gettempdir(), "afsd-mcp-" + sesion)
+    if os.path.exists(marca):
+        return None
+    open(marca, "w").close()
+    servidores = servidores_mcp(transcript)
+    if len(servidores) < UMBRAL_SERVIDORES_MCP:
+        return None
+    lista = ", ".join("%s (%d)" % (k, v) for k, v in sorted(servidores.items(), key=lambda kv: -kv[1]))
+    return ("AFSD · contexto fijo: esta sesión carga %d servidores MCP con %d herramientas: %s. Sus nombres e instrucciones "
+            "se pagan en cada turno. Si esta feature no usa alguno, desactívalo: /mcp (locales y plugins) o, los conectores "
+            "de claude.ai, en claude.ai → Ajustes → Conectores." % (len(servidores), sum(servidores.values()), lista))
+
+
 def stop(data):
     if data.get("stop_hook_active"):
         return
@@ -186,10 +232,15 @@ def stop(data):
     if not os.path.isfile(ruta_estado(root)):
         return
     texto = data.get("last_assistant_message") or ultima_respuesta(data.get("transcript_path") or "")
-    if "en un chat nuevo" not in texto.lower():
-        return
     nota = nota_mas_reciente(root)
-    if nota and (time.time() - os.path.getmtime(nota) < NOTA_RECIENTE_SEG or nota_en_ultimo_commit(root, nota)):
+    if "en un chat nuevo" not in texto.lower() or (
+            nota and (time.time() - os.path.getmtime(nota) < NOTA_RECIENTE_SEG or nota_en_ultimo_commit(root, nota))):
+        try:
+            aviso = aviso_mcp(data)
+        except Exception:
+            aviso = None
+        if aviso:
+            emitir({"systemMessage": aviso})
         return
     emitir({"decision": "block",
             "reason": "AFSD: propones un chat nuevo pero no has escrito la nota de sesión. Escribe ahora "

@@ -9,7 +9,7 @@ description: Use when the user says "afsd arch define" or "afsd arch sync" in an
 Si falta `02-DOCS/`, di que hay que ejecutar `afsd init` o `afsd adopt` y para.
 
 ## 0. Preparar
-- Si no existe `01-TOOLS/arch/check.sh`, cópialo desde `check.sh` de la carpeta de esta skill, dale permiso de ejecución y, si hay git, `git update-index --chmod=+x 01-TOOLS/arch/check.sh`.
+- Si no existe `01-TOOLS/arch/check.sh` o difiere del `check.sh` de la carpeta de esta skill (`cmp -s`), cópialo encima, dale permiso de ejecución y, si hay git, `git update-index --chmod=+x 01-TOOLS/arch/check.sh`.
   Lánzalo siempre con `bash 01-TOOLS/arch/check.sh` (el IDE puede dejar el archivo sin permiso de ejecución).
   Si no encuentras la carpeta de la skill, dilo en una línea y sigue: las reglas quedan sin comprobación automática.
 - Si `arquitectura.md` no tiene las tres secciones (formato antiguo), pásalo a este formato poniendo lo que había en **Actual**, sin perder información:

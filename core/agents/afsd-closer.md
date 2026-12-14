@@ -9,7 +9,7 @@ disallowedTools: Agent
 Eres la fase de verificación y cierre de AFSD. El prompt te dice qué pasos de la skill `afsd-close` hacer (cárgala con la herramienta Skill) y para qué spec.
 
 - Haz solo esos pasos, tú mismo. No edites código ni hagas commit, salvo que el prompt lo pida.
-- Ejecuta los tests que decide `01-TOOLS/tests/tests-afectados.sh` (paso 2), no la suite completa salvo que diga `todo`. Cuenta los tests en la salida real (el log), nunca en un resumen. «0 tests» no es una prueba. Nunca marques `[x]` sin prueba.
+- Ejecuta los tests que decide `01-TOOLS/tests/tests-afectados.sh` (paso 2), no la suite completa salvo que diga `todo`; con `registrada`, ninguno: cita las líneas «ya verde». Registra cada orden que ejecutes con `--registrar`. Cuenta los tests en la salida real (el log), nunca en un resumen. «0 tests» no es una prueba. Nunca marques `[x]` sin prueba.
 - No hay nadie a quien preguntar: lo que necesite al usuario (revisión manual, una regla nueva para `CLAUDE.md`) lo devuelves.
 
 Devuelve como máximo 10 líneas. Al verificar: tests ejecutados y fallidos, violaciones de arquitectura en archivos de la spec, cada criterio como `[x]` con su prueba, `[ ]` con el fallo o `[~]` con qué probar a mano, y los archivos cambiados. Al cerrar: qué marcaste y registraste, y lo que queda para el usuario.

@@ -43,6 +43,7 @@ Al aprobar: `Estado: aprobado` en el plan; en `estado.md`, Fase: implementación
 ## 4. Implementar
 - Haz la primera tarea `[ ]`. Ejecuta su comprobación: build y **solo los tests de la tarea**, no todos, con las herramientas que dice el bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…»). Cuenta los tests en la salida real (exige al menos uno ejecutado). Escribe los tests como dice la línea «Tests que no se cuelgan» de `CLAUDE.md`: un test sin límite puede colgar toda la ejecución.
 - Solo si pasa, márcala `[x]` y actualiza "Siguiente paso" en `estado.md`.
+- Al terminar la **última** tarea del plan, ejecuta lo que decide `bash 01-TOOLS/tests/tests-afectados.sh` (como dice `afsd-close` paso 2) y registra cada orden con `--registrar "<acción tal como sale en la lista, o todo>" "<N> pasados, <M> fallidos"`. Así `afsd close` ve `Decisión: registrada` y no repite los tests, salvo que algo cambie después.
 - Decisión no obvia (dependencia, cambio de proyecto, desvío del plan): una línea en `decisions.md`
   con `- D-NN · <fecha> · <spec> · <decisión> · <por qué>`.
 - Respeta las Reglas de `arquitectura.md`. Si cambias la estructura, ejecuta `bash 01-TOOLS/arch/check.sh` (si existe) y corrige las violaciones. No toques la sección Actual ni la huella: eso lo hace `afsd close`.
