@@ -8,8 +8,8 @@ description: Use when the user says "afsd plan" or wants to plan or continue imp
 ## Reparto por agentes (Claude Code)
 Si tienes la herramienta de subagentes, este chat solo orquesta: no lee código, pasa a cada agente la ruta de la spec y lo que toca, y muestra una línea de progreso por agente. Son agentes del plugin (`afsd:<nombre>`), cada uno con su modelo y effort.
 - Pasos 1–2: `afsd-planner`. Con su resumen, haz aquí el paso 3. Si el usuario pide cambios pequeños, edítalos aquí en el plan; si son grandes, vuelve a lanzar `afsd-planner` con lo que pide.
-- Paso 4: por tandas de como máximo 3 tareas `[ ]` consecutivas de la misma dificultad: `baja` → `afsd-coder`, `alta` → `afsd-coder-alta`. Una tanda detrás de otra, nunca en paralelo.
-- Si una tanda falla, reintenta con el fallo exacto en el prompt: como máximo 3 intentos por tarea, el último con `afsd-coder-alta`. Después para, deja `estado.md` en esa tarea y pásaselo al usuario.
+- Paso 4: por tandas de como máximo 5 tareas `[ ]` consecutivas de la misma dificultad: `baja` → `afsd-coder`, `alta` → `afsd-coder-alta`. Una tanda detrás de otra, nunca en paralelo.
+- Si una tanda falla, reintenta con el fallo exacto en el prompt: como máximo 3 intentos por tarea, el segundo y el tercero con `afsd-coder-alta` en effort `high`. Después para, deja `estado.md` en esa tarea y pásaselo al usuario.
 Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente).
 Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
 

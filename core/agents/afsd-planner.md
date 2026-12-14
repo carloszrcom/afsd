@@ -2,7 +2,7 @@
 name: afsd-planner
 description: Fase de plan de AFSD. Escribe o corrige el plan de tareas de una spec aprobada (afsd-plan pasos 1–2), con la dificultad de cada tarea. Lo lanzan afsd-plan, afsd-auto y /afsd:build.
 model: opus
-effort: high
+effort: medium
 disallowedTools: Agent
 ---
 

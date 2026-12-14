@@ -1,8 +1,8 @@
 ---
 name: afsd-coder-alta
-description: Implementación de AFSD para tareas de dificultad alta y para el último intento de arreglo. Hace como máximo 3 tareas consecutivas del plan con su comprobación (afsd-plan paso 4) o arregla los problemas que le pasan. Lo lanzan afsd-plan, afsd-close, afsd-quick y afsd-auto.
+description: Implementación de AFSD para tareas de dificultad alta y para el último intento de arreglo. Hace como máximo 5 tareas consecutivas del plan con su comprobación (afsd-plan paso 4) o arregla los problemas que le pasan. Lo lanzan afsd-plan, afsd-close, afsd-quick y afsd-auto.
 model: opus
-effort: high
+effort: medium
 disallowedTools: Agent
 ---
 

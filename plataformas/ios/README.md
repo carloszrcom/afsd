@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.13.0, en pruebas.
+Autor: Carlos. Estado: versión 0.14.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -139,6 +139,14 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.14.0 (núcleo): menos tokens con la misma calidad
+Medido en un port Android real (24 specs, unos 8,5 US$ de API por spec): Opus en `high` era el 80 % del coste y cada agente nuevo vuelve a pagar su contexto base.
+- **Effort adaptativo:** spec, plan y código de dificultad alta pasan a Opus `medium`; cada arreglo sube un peldaño (Sonnet `high`, luego Opus `high`). El revisor sigue en Opus `high` como control de calidad. Se vuelve a lo anterior por proyecto con `02-DOCS/modelos.json`.
+- **Hasta 5 tareas por agente de código** (antes 3): menos agentes por spec.
+- **Higiene de tokens** en todos los agentes del build: no releer, búsquedas acotadas, archivos grandes por partes, capturas una sola vez, `estado.md` solo para escribirlo.
+- **`coste.py`** (skill `afsd-build`): coste real por spec y por papel·modelo/effort desde los registros de los agentes; lo usa `afsd build report`. El effort de cada agente va en su etiqueta (`[medium]`) para poder comparar.
+- **Dependencias del roadmap en el script:** una spec no empieza si una feature de la que depende (o "todas") tiene specs sin hacer.
 
 ## Cambios en 0.13.0 (núcleo)
 - **`afsd port <ruta del origen>`** (skill nueva): rehace en esta plataforma una app de otra. Lee el origen (solo lectura), escribe `docs/port/diseno.md` (diseño funcional con `Origen:` por sección, defectos que no se copian y features en orden) y `02-DOCS/wiki/port.md`, hace las preguntas de una vez y deja `afsd build plan docs/port/diseno.md`. Lo propio de cada plataforma va en la sección **Port** de `plataforma.md` y en `skills/afsd-port/origen-<plataforma>.md`; de momento solo Android (origen iOS). En iOS y web dice que no está disponible.
