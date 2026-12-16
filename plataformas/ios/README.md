@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.16.0, en pruebas.
+Autor: Carlos. Estado: versión 0.18.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa

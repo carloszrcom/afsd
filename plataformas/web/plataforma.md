@@ -43,6 +43,7 @@ Líneas propias de la plataforma para el bloque `## AFSD` (`afsd-init` paso 5 di
 - Diseño: toda pantalla sigue la skill `web-design` (tokens de Tailwind en `globals.css`, componentes de `src/components/ui` de shadcn, estados vacío, cargando y error, móvil primero, accesible). Nada de colores, tamaños o sombras sueltos fuera de los tokens.
 - Tests que no se cuelgan: Vitest con `testTimeout` en la config; esperas con `findBy*`/`waitFor` (tienen límite), nunca un `while` o un `setTimeout` para esperar; temporizadores con `vi.useFakeTimers()`; nada de red real en tests unitarios (fakes de los repositorios o `msw`). Playwright: esperas con `expect(locator)` (auto-espera con límite), nunca `page.waitForTimeout`. Si `test.sh` corta por tiempo (salida 124), ejecuta por archivo para aislar el colgado y arréglalo antes de seguir.
 - Proyecto: usa el gestor de paquetes del archivo de bloqueo; dependencias nuevas con su línea en `decisions.md`; no cambies versiones mayores (Next, React, Tailwind) ni `tsconfig.json`/`next.config.*` sin una spec que lo pida. Secretos solo en `.env.local` (nunca en el código ni en git; los nombres, en `.env.example`); lo que lleva `NEXT_PUBLIC_` llega al navegador.
+- Captura autónoma (lo visual, sin el usuario): escenarios solo en desarrollo (`?escenario=<nombre>`) que montan la situación; Playwright los abre, guarda `page.screenshot()` (o vídeo) y vuelca la consola a un archivo. Mira los PNG leyéndolos.
 ```
 
 ## Mapa

@@ -9,12 +9,13 @@ description: Use when the user says "afsd close" or all tasks of the active spec
 Si tienes la herramienta de subagentes, este chat orquesta y no lee código ni logs: pasa a cada agente la ruta de la spec (agentes del plugin, `afsd:<nombre>`).
 - Paso 2: `afsd-closer` verifica y devuelve los criterios.
 - Si todo pasa, `afsd-reviewer` revisa la spec contra los cambios. Si algo falla o no aprueba, `afsd-coder` arregla con los problemas exactos en el prompt (el último intento, con `afsd-coder-alta`) y se vuelve a verificar y revisar: como máximo 3 rondas, después para y pásaselo al usuario.
-- Paso 3: aquí, con el usuario.
+- Paso 3: aquí, sin esperar al usuario.
 - Pasos 4–5: `afsd-closer`. Pásale las correcciones o sorpresas de esta conversación para las lecciones; si devuelve una regla para `CLAUDE.md`, pregúntala aquí.
 - Paso 6: aquí, con confirmación del usuario.
 Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente).
 Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
-**Cierre pequeño, sin subagentes.** Antes de lanzar ninguno, ejecuta tú `bash 01-TOOLS/tests/tests-afectados.sh` (una línea de decisión, barato). Si dice `nada` o `registrada`, o el usuario pide cerrar sin ejecutar tests, y la spec tiene como mucho 8 criterios, haz los pasos 2 y 4–5 aquí mismo, sin `afsd-closer`: arrancar un agente sin contexto cuesta más que el trabajo. El `afsd-reviewer` solo se salta con `nada` (el diff no tiene código); con `registrada` sigue haciendo falta.
+**Cierre pequeño, sin subagentes.** Antes de lanzar ninguno, ejecuta tú `bash 01-TOOLS/tests/tests-afectados.sh` (una línea de decisión, barato). Si dice `nada` o `registrada`, o el usuario pide cerrar sin ejecutar tests, y la spec tiene como mucho 8 criterios, haz los pasos 2 y 4–5 aquí mismo, sin `afsd-closer`: arrancar un agente sin contexto cuesta más que el trabajo. El `afsd-reviewer` se salta con `nada` (el diff no tiene código), o con `registrada` si el plan tiene la línea `Revisado: APROBADO` (la revisión se hizo al acabar la implementación y el código no ha cambiado desde el registro).
+**Informes cortos.** En cada prompt a un agente pide: como máximo 8 líneas, sin tablas ni lista de lo que está bien; veredicto, cifras clave y `archivo:línea` de cada problema.
 
 ## 1. Leer lo mínimo
 Lee `02-DOCS/wiki/estado.md`, la spec activa, su `.plan.md` y `_feature.md`.
@@ -25,24 +26,24 @@ Si quedan tareas `[ ]` en el plan, dilo y para. Si no hay plan, avísalo y sigue
   - `Decisión: nada`: no hay tests que ejecutar (solo cambiaron docs u otros archivos sin tests). Anótalo como prueba de esa línea: «sin tests: solo cambió <qué>».
   - `Decisión: registrada`: todas las órdenes ya pasaron con este mismo código (se registraron al implementar y nada de lo que piden tests ha cambiado desde entonces). No ejecutes nada: cita como prueba cada línea «ya verde» (fecha, acción y resultado).
   - `Decisión: selección`: ejecuta solo las órdenes o los tests que lista sin «ya verde» (lo que diga «compilar», compílalo). Nada más.
-  - `Decisión: todo`: la **suite completa** con las herramientas que dice el bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…») y, además, las órdenes listadas que no formen parte de ella ni estén «ya verde». Compara con la línea base de `arquitectura.md` si existe.
-  Tras cada ejecución de una de esas órdenes (o de la suite completa), regístrala: `bash 01-TOOLS/tests/tests-afectados.sh --registrar "<acción tal como sale en la lista, o todo>" "<N> pasados, <M> fallidos"`, contados en el log real.
+  - `Decisión: todo`: la **suite completa** y, además, las órdenes listadas que no formen parte de ella ni estén «ya verde». Si existe `01-TOOLS/tests/suite.sh`, la suite completa es `bash 01-TOOLS/tests/suite.sh`. Si no existe y la suite necesita algo más que una orden (trozos, suites aparte, varios destinos: reglas de `CLAUDE.md`), escríbelo la primera vez con esas reglas: ejecuta todo, cuenta en los logs y termina con dos líneas, `Resultado: <N> pasados, <M> fallidos` y `Rojos: <id>,…`; desde entonces, úsalo. Si no, las herramientas del bloque AFSD de `CLAUDE.md` (línea «Compilar, tests…»).
+  Tras cada ejecución de una de esas órdenes (o de la suite completa), regístrala: `bash 01-TOOLS/tests/tests-afectados.sh --registrar "<acción tal como sale en la lista, o todo>" "<N> pasados, <M> fallidos"`, contados en el log real. Con fallos, añade `--rojos "<id>,…"`: si todos están en `01-TOOLS/tests/rojos-conocidos.txt` (fallos de la línea base), cuenta como verde; si alguno no está, es una regresión: criterio `[ ]`. Un test rojo de la línea base que pase a verde: quítalo de ese archivo. Si el archivo no existe y `arquitectura.md` da una línea base con fallos, créalo con esos ids.
   Si el script dice «sin mapa», propón en una línea crear `01-TOOLS/tests/mapa.txt` (formato en la cabecera del script) y sigue con lo que decida.
   Cuenta en la salida real (el log, no un resumen que puede salir vacío): al menos un test ejecutado y ninguno fallido. «0 tests» nunca cuenta como prueba (salvo con `Decisión: nada`, donde no se ejecuta ninguno). Si la ejecución no termina, hay un test colgado: localiza el que empezó y no terminó, arréglalo (línea «Tests que no se cuelgan» de `CLAUDE.md`) y repite.
 - Si existe `01-TOOLS/arch/check.sh` y difiere del `check.sh` de la skill `afsd-arch` (`cmp -s`), cópialo encima; un `check.sh` viejo no conoce `--tocados` y lista todas las violaciones. Ejecútalo con `bash 01-TOOLS/arch/check.sh --tocados` (lista solo las violaciones en archivos cambiados desde el último commit y cuenta las anteriores; si el script no conoce `--tocados`, ejecútalo sin él). Una violación en archivos que tocó esta spec cuenta como criterio `[ ]`: explícala y para (o, si el usuario lo decide, regístrala como excepción en `decisions.md`).
   Las anteriores: menciona el número en una línea, no bloquean. No repitas el script para filtrarlas.
-- Para criterios visuales, renderiza la preview o haz una captura si puedes (cómo, en `CLAUDE.md`).
+- **Criterios visuales o de comportamiento en pantalla: sin el usuario.** (1) Su test de escenario del plan, en verde. (2) La captura autónoma (línea «Captura autónoma» de `CLAUDE.md`): lanza el escenario de depuración del plan, guarda fotogramas y telemetría en archivos y míralos tú (lee las imágenes) contra el texto del criterio. Si no lo cumple, es `[ ]` con lo que se ve. Si `CLAUDE.md` no tiene la línea «Captura autónoma», cópiala al bloque AFSD desde el bloque CLAUDE.md de `plataforma.md` (en la raíz del plugin, dos carpetas encima de esta skill). Si el proyecto aún no tiene escenario o captura para ese criterio, créalo ahora (solo en depuración) antes de darlo por imposible.
 - Cada criterio queda en uno de tres estados:
-  - `[x]` comprobado: di con qué (test, build, preview, captura).
+  - `[x]` comprobado: di con qué (test, build, preview, captura con su ruta).
   - `[ ]` falla: explica el fallo y para. No cierres.
-  - `[~]` sin comprobar: necesita revisión manual del usuario.
+  - `[~]` sin comprobar: solo lo que no se puede capturar en este entorno (p. ej. hardware que no hay). No bloquea el cierre (paso 3).
 - Nunca marques `[x]` sin prueba.
 - Si el comportamiento real difiere de lo que dice la spec (por ejemplo, un control del sistema que funciona distinto),
   corrige primero el texto de la spec y del criterio, avisa al usuario en una línea y después marca.
 
-## 3. Revisión manual
-Si hay `[~]`, lístalos en dos o tres líneas y pide al usuario que los compruebe.
-Cuando confirme, pásalos a `[x]` con "(revisado por el usuario)".
+## 3. Revisión posterior (no bloquea)
+Si hay `[~]`, añade una línea por cada uno a `02-DOCS/build/revision.md` (créalo con `# Revisión manual` si falta; solo se añade): `- <fecha> · <feature>/<NN-spec> · <criterio> · <qué mirar y cómo lanzarlo>`. Sigue sin esperar: el usuario lo revisa cuando quiera y, si algo falla, es un `afsd quick` o una spec nueva.
+Si el usuario ya lo confirmó en esta conversación, pásalo a `[x]` con "(revisado por el usuario)" en lugar de anotarlo.
 
 ## 4. Registrar
 - `decisions.md`: decisiones de esta spec que falten (`- D-NN · <fecha> · <spec> · <decisión> · <por qué>`).
@@ -73,9 +74,8 @@ Muestra los archivos cambiados (incluida la nota de sesión) y pide confirmació
 `feat(<feature>): <spec> — <resumen en una línea>`. No hagas push.
 
 ## Al terminar
-La nota de sesión y `estado.md` ya van en el commit (paso 5): no hagas otro commit para ellas. Si quedan `[~]` y sigues en este chat, todavía no la escribas.
+La nota de sesión y `estado.md` ya van en el commit (paso 5): no hagas otro commit para ellas.
 Termina con **Siguiente** y el prompt exacto.
 Aquí:
-- Criterios `[~]` pendientes → **en este chat**: `confirmado, todo correcto` (o describe qué falla).
 - Commit hecho y quedan specs en la feature → **en un chat nuevo**: `afsd feature` (escribe la spec <NN> de <feature>).
 - Commit hecho y la feature está terminada → **en un chat nuevo**: `afsd feature <describe la siguiente feature en una frase>`.

@@ -8,6 +8,10 @@
 #            huella del código afectado. Si después nada de ese código cambia, la acción sale «ya verde» y, si lo están
 #            todas, la decisión es `registrada`: el cierre cita el registro en vez de repetir los tests.
 #            El registro es local (`.git/afsd-tests.txt`, últimas 200 líneas): no entra en ningún commit.
+#       … --registrar "<acción>" "<N> pasados, <M> fallidos" --rojos "<id1>,<id2>"
+#            con fallos: nombra los tests que fallaron. Si son exactamente M y todos están en
+#            01-TOOLS/tests/rojos-conocidos.txt (un id por línea, `#` comenta: fallos ya presentes en la línea base),
+#            se registra como verde («N pasados, 0 fallidos (M conocidos)»). Si alguno no está, es una regresión.
 # Mapa del proyecto: 01-TOOLS/tests/mapa.txt, una regla por línea (`#` comenta):
 #   <regex ERE sobre la ruta>  =>  nada | todo | <lo que hay que ejecutar>
 #   - Gana la primera regla que encaja; un archivo que no encaja en ninguna cuenta como `todo` (nunca se salta por omisión).
@@ -27,7 +31,8 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$ROOT" || exit 1
 MAPA="01-TOOLS/tests/mapa.txt"
 DESDE=HEAD
-REG_ACC=""; REG_RES=""
+REG_ACC=""; REG_RES=""; REG_ROJOS=""
+ROJOS="01-TOOLS/tests/rojos-conocidos.txt"
 while [ $# -gt 0 ]; do
   case "$1" in
     --desde) DESDE="${2:?falta la ref tras --desde}"; shift 2 ;;
@@ -36,7 +41,8 @@ while [ $# -gt 0 ]; do
       REG_ACC="${2:?falta la acción tras --registrar}"; REG_RES="${3:?falta el resultado: \"<N> pasados, <M> fallidos\"}"; shift 3
       printf '%s\n' "$REG_RES" | grep -Eq '^[0-9]+ pasados?, [0-9]+ fallidos?$' \
         || { echo "resultado con otro formato: usa \"<N> pasados, <M> fallidos\" (contados en el log real)"; exit 64; } ;;
-    *) echo "uso: $0 [--desde <ref>] [--todo] [--registrar \"<acción>\" \"<N> pasados, <M> fallidos\"]"; exit 64 ;;
+    --rojos) REG_ROJOS="${2:?falta la lista tras --rojos}"; shift 2 ;;
+    *) echo "uso: $0 [--desde <ref>] [--todo] [--registrar \"<acción>\" \"<N> pasados, <M> fallidos\" [--rojos \"<id>,…\"]]"; exit 64 ;;
   esac
 done
 if ! git rev-parse --git-dir >/dev/null 2>&1; then echo "Sin git: no se sabe qué cambió."; echo "Decisión: todo"; exit 0; fi
@@ -92,6 +98,21 @@ if [ -n "$REG_ACC" ]; then
     echo "«${REG_ACC}» no es una acción de la lista actual; copia el texto exacto de una de estas:"
     printf '%s\n' "$ACCIONES" | grep -vx nada | sed 's/^/  /'; exit 64
   fi
+  M_FALL="$(printf '%s' "$REG_RES" | sed -E 's/.*, ([0-9]+) fallidos?$/\1/')"
+  if [ "$M_FALL" -gt 0 ] && [ -n "$REG_ROJOS" ]; then
+    NUEVOS=""; K=0; IFS_ANT="$IFS"; IFS=$'\n'
+    for r in $(printf '%s' "$REG_ROJOS" | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'); do
+      K=$((K + 1))
+      [ -f "$ROJOS" ] && grep -v '^#' "$ROJOS" | sed -E 's/[[:space:]]+$//' | grep -qxF -- "$r" || NUEVOS="$NUEVOS $r"
+    done; IFS="$IFS_ANT"
+    if [ -z "$NUEVOS" ] && [ "$K" -eq "$M_FALL" ]; then
+      REG_RES="$(printf '%s' "$REG_RES" | sed -E 's/, [0-9]+ fallidos?$//'), 0 fallidos ($M_FALL conocidos)"
+    elif [ -n "$NUEVOS" ]; then
+      echo "Regresión: no están en $ROJOS:$NUEVOS (se registra como fallo)."
+    else
+      echo "--rojos nombra $K tests y el resultado dice $M_FALL fallidos: se registra como fallo."
+    fi
+  fi
   printf '%s\t%s\t%s\t%s\n' "$(date '+%Y-%m-%d %H:%M')" "$HUELLA" "$REG_ACC" "$REG_RES" >> "$REG"
   tail -n 200 "$REG" > "$REG.tmp" && mv "$REG.tmp" "$REG"
   echo "Registrado: $REG_ACC · $REG_RES · huella $HUELLA"; exit 0
@@ -100,10 +121,10 @@ fi
 verde() {
   [ -f "$REG" ] || return 1
   awk -F'\t' -v a="$1" -v h="$HUELLA" '$3 == a { u = $0; uh = $2; ur = $4; uf = $1 }
-    END { if (u != "" && uh == h && ur ~ /^[1-9][0-9]* pasados?, 0 fallidos?$/) { print uf " · " ur; ok = 1 } exit !ok }' "$REG"
+    END { if (u != "" && uh == h && ur ~ /^[1-9][0-9]* pasados?, 0 fallidos?( \([0-9]+ conocidos?\))?$/) { print uf " · " ur; ok = 1 } exit !ok }' "$REG"
 }
 N=$(printf '%s\n' "$CAMBIADOS" | wc -l | tr -d ' ')
-echo "Tests según el diff desde $DESDE ($N archivos; $ORIGEN):"
+echo "Tests según el diff desde $DESDE ($N archivos; $ORIGEN; huella $HUELLA):"
 # Una línea por acción, en orden de aparición: cuántos archivos y los dos primeros.
 printf '%s\n' "$PARES" | awk -F'\t' '
   !($1 in n) { orden[++k] = $1 }
