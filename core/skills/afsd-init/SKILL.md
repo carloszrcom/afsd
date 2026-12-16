@@ -55,6 +55,7 @@ Comandos: tests con `01-TOOLS/build/test.sh` · arquitectura con `bash 01-TOOLS/
 - Al empezar: si no los tienes ya en contexto (en Claude Code los inyecta el hook de AFSD), lee `02-DOCS/wiki/estado.md` y la nota más reciente de `02-DOCS/sessions/`. Si responden lo que necesitas, no explores el proyecto.
 - Mapa completo: `02-DOCS/wiki/index.md` (léelo solo si la tarea toca otra zona).
 - Regla: no se escribe código de una feature nueva sin spec aprobada.
+- Lectura (ahorra tokens): busca con `rg -n` acotado; de un archivo de más de 150 líneas lee solo el tramo que necesitas (offset y limit o `sed -n 'a,bp'`), nunca `cat` entero ni bucles `for…cat`; `02-DOCS/wiki/decisions.md` nunca entero (`rg -n` por feature o `[decidido]`, `tail -n 2` para numerar); capturas PNG solo las nuevas o cambiadas.
 - Arquitectura: respeta las Reglas de `02-DOCS/wiki/arquitectura.md`. Si cambias la estructura (targets o módulos, carpetas, dependencias), ejecuta `bash 01-TOOLS/arch/check.sh`; la sección Actual y la huella las actualiza `afsd close` (fuera del flujo, `afsd arch sync`).
 <líneas de plataforma>
 - Decisiones: añade al final de `02-DOCS/wiki/decisions.md` `- D-NN · <fecha> · <spec> · <decisión> · <por qué>` (nunca se borra nada).

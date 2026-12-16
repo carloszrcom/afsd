@@ -5,10 +5,10 @@ export const meta = {
 }
 
 // Opciones (opcionales): /afsd:build con maxSpecs 3  →  args = { maxSpecs: 3 }
-// args puede llegar como objeto ({maxSpecs: 3}) o como texto ("con maxSpecs 3", "3", "maxSpecs=3")
+// args puede llegar como objeto ({maxSpecs: 3}) o como texto ("con maxSpecs 3", "3", "maxSpecs=3", "max spec 1", "max 2", "1 spec")
 const opts = (typeof args === 'object' && args !== null) ? args : {}
 const texto = typeof args === 'string' ? args : ''
-const delTexto = (texto.match(/maxSpecs\D{0,3}(\d+)/i) || texto.match(/^\s*(\d+)\s*$/) || [])[1]
+const delTexto = (texto.match(/max[\s_-]*(?:specs?)?\D{0,3}(\d+)/i) || texto.match(/(\d+)\s*specs?\b/i) || texto.match(/^\s*(\d+)\s*$/) || [])[1]
 const pedido = Number.isInteger(opts.maxSpecs) ? opts.maxSpecs : parseInt(opts.maxSpecs ?? delTexto, 10)
 const MAX_SPECS = Number.isInteger(pedido) && pedido > 0 ? pedido : Infinity
 const MAX_RONDAS = 8    // rondas de implementación por spec (máx. TAREAS_POR_RONDA tareas por ronda)
@@ -22,8 +22,9 @@ const PAPEL = {
 // Effort adaptativo (0.14.0): todo empieza en medium y sube solo cuando hay señal (ESCALERA de arreglos). El revisor
 // se queda en high: es el detector de calidad (en 24 specs medidas, sus 6 rechazos fueron todos fallos reales).
 // Datos que lo justifican (FeedingSnake, 24 specs): Opus high era el 80 % del coste y hacía 34 turnos por agente de código frente a 19.
+// 0.17.0: spec y plan los hace un solo agente (papel spec): lee el diseño una vez y paga un contexto base menos por spec.
   spec:      { model: 'opus',   effort: 'medium' },
-  planner:   { model: 'opus',   effort: 'medium' },
+  planner:   { model: 'opus',   effort: 'medium' }, // ya no lo usa el workflow (spec y plan van juntos); lo siguen usando afsd plan y afsd auto
   coder:     { model: 'sonnet', effort: 'medium' }, // tareas de dificultad baja, primer arreglo y preparar
   coderAlta: { model: 'opus',   effort: 'medium' }, // tareas de dificultad alta (sube a high en los arreglos)
   reviewer:  { model: 'opus',   effort: 'high' },
@@ -42,6 +43,7 @@ function aplicarModelos(texto) {
   if (!m || typeof m !== 'object' || Array.isArray(m)) return ['02-DOCS/modelos.json debe ser un objeto: se ignora']
   for (const [papel, v] of Object.entries(m)) {
     if (!PAPEL[papel]) { if (papel !== 'portReader') avisos.push(`papel desconocido: ${papel}`); continue }
+    if (papel === 'planner') avisos.push('planner no se usa en /afsd:build: el plan lo escribe el agente de la spec (papel spec)')
     if (!v || typeof v !== 'object') { avisos.push(`${papel}: debe ser {model, effort}`); continue }
     if (v.model !== undefined) { if (MODELOS.includes(v.model)) PAPEL[papel].model = v.model; else avisos.push(`${papel}.model no válido: ${v.model}`) }
     if (v.effort !== undefined) { if (EFFORTS.includes(v.effort)) PAPEL[papel].effort = v.effort; else avisos.push(`${papel}.effort no válido: ${v.effort}`) }
@@ -55,8 +57,9 @@ const COMUN = `Eres un agente de AFSD en modo build: la app se construye sola a 
 Reglas:
 - No hay nadie a quien preguntar. Si algo es dudoso, decide lo más razonable y añádelo al final de 02-DOCS/wiki/decisions.md terminado en " [revisar]".
 - Lee solo lo que necesites (el roadmap, wiki/juego.md, la spec y su plan, el código de la zona que tocas). No explores el proyecto entero. estado.md, solo si el paso te pide escribirlo. No releas un archivo que ya leíste en este paso.
-- Tokens: cada resultado de herramienta se vuelve a pagar en cada turno siguiente. Busca con rg o grep acotados (rutas concretas, -l o -m 20); lee archivos grandes con offset y limit, nunca con cat; filtra las salidas largas (tail, grep). Junta en un solo turno las llamadas que no dependen entre sí. Carga solo la skill que nombra el paso.
-- Capturas (PNG): ábrelas solo si el paso pide comprobar algo visual, y cada una una sola vez.
+- Tokens: cada resultado de herramienta se vuelve a pagar en cada turno siguiente. Busca con rg o grep acotados (rutas concretas, -n, -l o -m 20); de un archivo de más de 150 líneas lee solo el tramo que necesitas (rg -n para encontrarlo, después Read con offset y limit o sed -n 'a,bp'); nunca cat de archivos enteros ni bucles for…cat sobre varios archivos; filtra las salidas largas (tail, grep). Junta en un solo turno las llamadas que no dependen entre sí. Carga solo la skill que nombra el paso.
+- 02-DOCS/wiki/decisions.md es muy grande: nunca lo leas entero. Para lo tuyo, rg -n "<feature>/|\\[decidido\\]|\\[bloqueante\\]" 02-DOCS/wiki/decisions.md; para numerar la siguiente, tail -n 2; para añadir, cat >> o echo >>.
+- Capturas (PNG): ábrelas solo si el paso pide comprobar algo visual, solo las nuevas o cambiadas en esta spec (no las de otras pantallas), y cada una una sola vez.
 - Compilar, tests, previews y capturas: como dice el bloque AFSD de CLAUDE.md (herramientas, dispositivo de pruebas, tests de una tarea frente a suite completa). No cambies el dispositivo de pruebas activo. Si las herramientas que nombra no están, usa 01-TOOLS/build/test.sh.
 - Cuenta los tests en la salida real (el log), no en un resumen que puede salir vacío.
 - Tests que no se cuelgan: aplica la línea "Tests que no se cuelgan" de CLAUDE.md. Si una ejecución no responde en unos minutos, párala y trata como colgado el test que empezó y no terminó; arréglalo antes de seguir.
@@ -77,6 +80,7 @@ const E_FIN = obj({ ok: BOOL, motivo: STR, parar: BOOL })
 const E_SPEC = obj({ ok: BOOL, motivo: STR, criterios: INT, bloqueantes: lista(STR) })
 const DIFICULTAD = { type: 'string', enum: ['baja', 'alta', 'ninguna'] } // la de la primera tarea [ ] que queda
 const E_PLAN = obj({ ok: BOOL, motivo: STR, tareas: INT, siguienteDificultad: DIFICULTAD, bloqueantes: lista(STR) })
+const E_SPEC_PLAN = obj({ ok: BOOL, motivo: STR, criterios: INT, tareas: INT, siguienteDificultad: DIFICULTAD, bloqueantes: lista(STR) })
 const E_IMPL = obj({ ok: BOOL, motivo: STR, hechasAhora: INT, pendientes: INT, siguienteDificultad: DIFICULTAD, bloqueantes: lista(STR) })
 const E_VERIFICAR = obj({
   testsEjecutados: INT, testsFallidos: INT, violaciones: INT, tareasPendientes: INT,
@@ -126,21 +130,22 @@ async function construir(s, id, completa) {
     ? 'ejecuta TODOS los tests (la suite completa, como dice CLAUDE.md): esta spec cierra su feature'
     : 'ejecuta los tests que decide bash 01-TOOLS/tests/tests-afectados.sh (si no existe o difiere, cópialo de skills/afsd-close/tests-afectados.sh del plugin), obedece su línea Decisión como dice afsd-close paso 2 y registra cada orden que ejecutes con --registrar; sin mapa ni script, los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado). La suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
 
-  const spec = await paso('spec', `Paso SPEC de ${id}. Carga la skill afsd-feature (herramienta Skill) y haz sus pasos 1, 4 y 5 para la spec ${s.spec} de la feature ${s.feature}, con estas reglas del modo build:
-- usa 02-DOCS/wiki/juego.md y solo la sección § del documento de diseño (ruta en la línea "Fuente:" del roadmap; si es relativa a 02-DOCS/specs, resuélvela desde ahí; el archivo existe, no digas que no está disponible sin comprobarlo con Read) que cubre esta spec;
+  // Spec y plan en un solo agente (0.17.0): lee el diseño una vez y se ahorra un contexto base por spec
+  const plan = await paso('spec', `Paso SPEC Y PLAN de ${id}.
+Primero la spec: carga la skill afsd-feature (herramienta Skill) y haz sus pasos 1, 4 y 5 para la spec ${s.spec} de la feature ${s.feature}, con estas reglas del modo build:
+- usa 02-DOCS/wiki/juego.md y solo la sección § del documento de diseño (ruta en la línea "Fuente:" del roadmap; si es relativa a 02-DOCS/specs, resuélvela desde ahí; el archivo existe, no digas que no está disponible sin comprobarlo con Read) que cubre esta spec; búscala con rg -n y lee solo ese tramo;
 - si ${rutaSpec} ya existe y está aprobada, no la reescribas;
 - máximo 8 criterios, cada uno comprobable con un test o en el dispositivo de pruebas; la lógica del juego, en modelos puros (Domain, sin frameworks de interfaz) con tests;
-- aprobación automática: "Estado: aprobada" en la spec y en su fila de _feature.md (créalo con "Estado: en curso" si la feature es nueva); fila del roadmap "en curso"; estado.md con Feature activa ${s.feature}, Spec activa ${s.spec}, Fase: plan.`, E_SPEC, `${id} · spec`)
-  const bSpec = bloqueo(spec)
-  if (bSpec) return bSpec
-  if (!spec || !spec.ok) return fallo(spec, 'no se pudo escribir la spec')
-
-  const plan = await paso('planner', `Paso PLAN de ${id}. Carga la skill afsd-plan y haz sus pasos 1 a 3 para ${rutaSpec}, con la dificultad de cada tarea. Si ya hay un plan aprobado, no lo reescribas. Devuelve en siguienteDificultad la de la primera tarea [ ]. Aprobación automática: "Estado: aprobado" en el plan; en estado.md, Fase: implementación y Siguiente paso: /afsd:build.`, E_PLAN, `${id} · plan`)
+- aprobación automática: "Estado: aprobada" en la spec y en su fila de _feature.md (créalo con "Estado: en curso" si la feature es nueva); fila del roadmap "en curso".
+Si en la spec hay bloqueantes, déjala en "Estado: borrador", devuélvelos y no hagas el plan.
+Después el plan: carga la skill afsd-plan y haz sus pasos 1 a 3 para ${rutaSpec}, con la dificultad de cada tarea (no releas lo que ya leíste para la spec). Si ya hay un plan aprobado, no lo reescribas. Aprobación automática: "Estado: aprobado" en el plan; estado.md con Feature activa ${s.feature}, Spec activa ${s.spec}, Fase: implementación y Siguiente paso: /afsd:build.
+Devuelve criterios (los de la spec), tareas (las del plan) y en siguienteDificultad la de la primera tarea [ ].`, E_SPEC_PLAN, `${id} · spec y plan`)
   const bPlan = bloqueo(plan)
   if (bPlan) return bPlan
-  if (!plan || !plan.ok) return fallo(plan, 'no se pudo escribir el plan')
+  if (!plan || !plan.ok) return fallo(plan, 'no se pudo escribir la spec o el plan')
 
   let dificultad = plan.siguienteDificultad === 'alta' ? 'alta' : 'baja'
+  let huboAlta = dificultad === 'alta'
   for (let ronda = 1; ronda <= MAX_RONDAS; ronda++) {
     const imp = await paso(dificultad === 'alta' ? 'coderAlta' : 'coder', `Paso IMPLEMENTAR de ${id}, ronda ${ronda}. Carga la skill afsd-plan y sigue su paso 4: haz como máximo ${TAREAS_POR_RONDA} tareas [ ] consecutivas de dificultad ${dificultad} (una tarea sin dificultad cuenta como baja) de 02-DOCS/specs/${s.feature}/${s.spec}.plan.md, empezando por la primera [ ] y parando en la primera de otra dificultad. Si la tarea se comprueba con un test, escribe primero el test y comprueba que falla. Cada tarea con su comprobación (build y solo los tests de la tarea, como dice CLAUDE.md). Marca [x] en el plan justo después de comprobar cada tarea, no al final de la ronda (si te cancelan, lo hecho debe quedar anotado). Marca [x] solo lo comprobado. Las tareas que solo se pueden comprobar a mano en el dispositivo de pruebas pásalas a [~] sin intentarlas. Si un test falla y no lo resuelves en 2 intentos, para: ok=false y en motivo el fallo exacto. Devuelve hechasAhora (tareas que pasaste a [x] o [~] en esta ronda), pendientes (tareas [ ] que quedan) y siguienteDificultad (la de la primera [ ] que queda).`, E_IMPL, `${id} · código ${ronda} (${dificultad})`)
     rondas = ronda
@@ -148,10 +153,12 @@ async function construir(s, id, completa) {
     if (bImp) return bImp
     if (!imp || !imp.ok || imp.pendientes === 0 || imp.hechasAhora === 0) break // los fallos los recoge la verificación
     dificultad = imp.siguienteDificultad === 'alta' ? 'alta' : 'baja'
+    if (dificultad === 'alta') huboAlta = true
   }
 
   let v = null
   let problemas = []
+  let revisado = false
   for (let intento = 0; intento <= MAX_ARREGLOS; intento++) {
     if (intento > 0) {
       arreglos = intento
@@ -169,7 +176,12 @@ async function construir(s, id, completa) {
     if ((v.colgados || []).length) log(`⚠ CUELGUE en ${id}: ${v.colgados.join(', ')} (el agente lo abandonó y se intenta arreglar)`)
 
     problemas = problemasDe(v)
+    // Revisión independiente solo si hay riesgo (0.17.0): alguna tarea de dificultad alta, algún arreglo o criterios manuales.
+    // Una spec solo de tareas baja que pasa la verificación a la primera se cierra sin revisor (Opus high era el 15 % del coste).
+    const sinRiesgo = !huboAlta && intento === 0 && !v.criterios.some(c => c.estado === 'manual')
+    if (problemas.length === 0 && sinRiesgo) { revisado = false; break }
     if (problemas.length === 0) {
+      revisado = true
       const rev = await paso('reviewer', `Paso REVISAR de ${id}. Eres un revisor independiente: no escribiste este código y no edites nada. Lee ${rutaSpec}, su plan y los cambios de esta spec (git status, git diff HEAD y los archivos nuevos). Comprueba que:
 1. cada criterio de aceptación está implementado de verdad, no simulado ni escrito a medida para el test;
 2. cada criterio con test tiene uno que fallaría si el comportamiento se rompe (nada de tests vacíos o triviales);
@@ -184,7 +196,7 @@ Aprueba (aprobado=true) si no hay problemas reales; no bloquees por estilo o gus
     if (intento === MAX_ARREGLOS) return { ok: false, motivo: problemas.slice(0, 3).join('; ') }
   }
 
-  const cierre = await paso('closer', `Paso CERRAR de ${id}. La verificación pasó y el revisor aprobó. Resultado por criterio: ${JSON.stringify(v.criterios)}.
+  const cierre = await paso('closer', `Paso CERRAR de ${id}. La verificación pasó${revisado ? ' y el revisor aprobó' : ' (spec solo de tareas de dificultad baja, sin arreglos: sin revisor)'}. Resultado por criterio: ${JSON.stringify(v.criterios)}.
 Carga la skill afsd-close y haz sus pasos 3 a 5 con estas reglas del modo build:
 - marca cada criterio según ese resultado: ok → [x] con su prueba; manual → [~] (no pidas revisión al usuario);
 - añade a 02-DOCS/build/revision.md (créalo con "# Revisión manual" si falta; solo se añade) una línea por criterio manual y por decisión [revisar] de esta spec: "- <fecha> · ${id} · <qué revisar o probar>";
