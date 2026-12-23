@@ -3,7 +3,7 @@
 Plugin de **Claude Code** para hacer apps Android con **Kotlin + Jetpack Compose** (Gradle, Android Studio) con el método AFSD:
 features divididas en specs pequeñas, cada una pasa por **spec → plan → implementación → cierre**, y la memoria del proyecto vive en `02-DOCS`
 para que un chat nuevo no gaste tokens en volver a investigar.
-Autor: Carlos. Estado: versión 0.2.0 (núcleo de AFSD 0.20.0), en pruebas.
+Autor: Carlos. Estado: versión 0.2.1 (núcleo de AFSD 0.20.1), en pruebas.
 
 Es el mismo método que AFSD para iOS y web: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de Android está en esta carpeta (`plataformas/android/`):
 

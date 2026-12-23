@@ -10,18 +10,18 @@ prompt         (órdenes bajo demanda) si el mensaje nombra una orden afsd, dice
 subagent-start (órdenes bajo demanda) dice a los subagentes dónde están las skills afsd-*.
 pre-read       (órdenes bajo demanda) autoriza leer archivos de este plugin, y solo eso: sin él, cada orden pediría permiso.
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
-               Una vez por sesión, si hay muchos servidores MCP cargados, se lo dice al usuario (systemMessage: no gasta contexto).
+               Una vez por proyecto (y otra si aparece un servidor nuevo), si hay muchos servidores MCP, se lo dice al usuario (systemMessage: no gasta contexto).
 
 Órdenes bajo demanda: tools/build.sh deja las skills afsd-* en ordenes/ (en vez de skills/) y hooks/bajo-demanda.json añade esos tres modos.
 
 Compatible con el python3 de macOS (3.9). Ante cualquier error, no bloquea nada.
 """
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
-import tempfile
 import time
 
 NOTA_RECIENTE_SEG = 20 * 60
@@ -310,23 +310,36 @@ def servidores_mcp(transcript_path):
     return por_servidor
 
 
+def ruta_avisados(root):
+    """Servidores MCP ya avisados en este proyecto. Fuera del repo, para no ensuciar git."""
+    base = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
+    huella = hashlib.sha1(os.path.realpath(root).encode("utf-8")).hexdigest()[:16]
+    return os.path.join(base, "afsd", "mcp-avisados-%s.json" % huella)
+
+
 def aviso_mcp(data):
-    """Una vez por sesión: si hay muchos servidores MCP, lo dice al usuario. Devuelve el texto o None."""
-    sesion = re.sub(r"[^A-Za-z0-9-]", "", data.get("session_id") or "")
+    """Si hay muchos servidores MCP y alguno no se ha avisado aún en este proyecto, lo dice al usuario. Devuelve el texto o None.
+    Si no se puede guardar la marca, no avisa: mejor callar que repetirlo en cada respuesta."""
     transcript = data.get("transcript_path") or ""
-    if not sesion or not os.path.isfile(transcript):
+    if not os.path.isfile(transcript):
         return None
-    marca = os.path.join(tempfile.gettempdir(), "afsd-mcp-" + sesion)
-    if os.path.exists(marca):
-        return None
-    open(marca, "w").close()
     servidores = servidores_mcp(transcript)
     if len(servidores) < UMBRAL_SERVIDORES_MCP:
         return None
+    marca = ruta_avisados(raiz(data))
+    try:
+        avisados = set(json.loads(leer(marca) or "[]"))
+    except Exception:
+        avisados = set()
+    if set(servidores) <= avisados:
+        return None
+    os.makedirs(os.path.dirname(marca), exist_ok=True)
+    with open(marca, "w", encoding="utf-8") as f:
+        json.dump(sorted(avisados | set(servidores)), f)
     lista = ", ".join("%s (%d)" % (k, v) for k, v in sorted(servidores.items(), key=lambda kv: -kv[1]))
-    return ("AFSD · contexto fijo: esta sesión carga %d servidores MCP con %d herramientas: %s. Sus nombres e instrucciones "
-            "se pagan en cada turno. Si esta feature no usa alguno, desactívalo: /mcp (locales y plugins) o, los conectores "
-            "de claude.ai, en claude.ai → Ajustes → Conectores." % (len(servidores), sum(servidores.values()), lista))
+    return ("AFSD · contexto fijo: hay %d servidores MCP con %d herramientas: %s. No los carga AFSD: vienen de tu configuración de "
+            "Claude Code. Si este proyecto no usa alguno, puedes desactivarlo con /mcp. Este aviso no se repite en este proyecto "
+            "salvo que aparezca un servidor nuevo." % (len(servidores), sum(servidores.values()), lista))
 
 
 def stop(data):

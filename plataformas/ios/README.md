@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.20.0, en pruebas.
+Autor: Carlos. Estado: versión 0.20.1, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -140,6 +140,9 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.20.1 (núcleo): el aviso de MCP deja de repetirse
+- El aviso de contexto fijo salía en cada chat nuevo. Ahora sale una vez por proyecto y solo vuelve si aparece un servidor MCP nuevo (marca en `~/.claude/afsd/`). También aclara que esos servidores no los carga AFSD.
 
 ## Cambios en 0.20.0 (núcleo): órdenes bajo demanda (solo donde la plataforma las activa)
 - Una plataforma puede sacar las skills `afsd-*` del contexto con `"hooks": "./hooks/bajo-demanda.json"` en su `plugin.json`, y dejar en `CLAUDE.md` un bloque mínimo con la sección «CLAUDE.md mínimo» de `plataforma.md`. De momento solo web. En iOS no cambia nada: el agente de Xcode no ejecuta hooks y necesita las skills normales.
