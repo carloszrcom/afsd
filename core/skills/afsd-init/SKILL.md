@@ -48,7 +48,8 @@ Comandos: tests con `01-TOOLS/build/test.sh` · arquitectura con `bash 01-TOOLS/
 4. Si no existe `.gitignore`, créalo con las entradas de la sección **gitignore** de `plataforma.md`.
    Si ya existe, no lo modifiques: di qué de esas entradas falta y añádelas solo si el usuario dice que sí.
 
-5. Crea `CLAUDE.md` con este bloque (o añádelo al final si ya existe), sustituyendo `<líneas de plataforma>` por las de la sección **Bloque CLAUDE.md** de `plataforma.md`, tal cual. Si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo por este y muestra el cambio:
+5. **Si `plataforma.md` tiene la sección «CLAUDE.md mínimo»**, reparte este bloque entre `02-DOCS/wiki/reglas.md` y `CLAUDE.md` como dice ella; si no, va entero en `CLAUDE.md`.
+   Crea `CLAUDE.md` con este bloque (o añádelo al final si ya existe), sustituyendo `<líneas de plataforma>` por las de la sección **Bloque CLAUDE.md** de `plataforma.md`, tal cual. Si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo por este y muestra el cambio:
 
 ```
 ## AFSD

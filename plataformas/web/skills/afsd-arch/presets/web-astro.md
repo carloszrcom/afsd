@@ -1,6 +1,6 @@
 # Preset: web-astro
 Web con Astro 7 (estática por defecto, islas de React solo donde hace falta), TypeScript estricto, Tailwind 4 y shadcn/ui, desplegada en Cloudflare Workers. Pensado para webs medianas y grandes: código por features y, dentro de cada una, lógica pura separada del acceso a datos.
-Alias `@/` = `src/` (en `tsconfig.json`: `"compilerOptions": { "paths": { "@/*": ["./src/*"] } }`; Astro lo resuelve solo). Convenciones de código: skill `web-astro`.
+Alias `@/` = `src/` (en `tsconfig.json`: `"compilerOptions": { "paths": { "@/*": ["./src/*"] } }`; Astro lo resuelve solo). Convenciones de código: skill `web`, guía `astro`.
 
 ## Objetivo (se copia adaptando rutas)
 - Carpetas:
@@ -22,7 +22,7 @@ Alias `@/` = `src/` (en `tsconfig.json`: `"compilerOptions": { "paths": { "@/*":
 - Islas: `client:visible` o `client:idle` por defecto; `client:load` solo arriba del todo y con su razón. JS por página prerenderizada ≤ `PRESUPUESTO_JS_KB` de `test.sh` (100 KB gzip; las páginas de contenido, 0 KB de islas).
 - Cloudflare: adaptador `@astrojs/cloudflare`, `wrangler.jsonc` con `vars` (no secretas) y *bindings* (D1, KV, `SESSION`), secretos con `wrangler secret put`, `.dev.vars` en local (nombres en `.dev.vars.example`), tipos con `wrangler types`. Caché en el borde con `Cache-Control` o `routeRules`.
 - Datos externos: las islas solo llaman a `/api` propias (nunca a terceros); `data/` con *timeout* (`AbortSignal.timeout`), errores tipados y respuesta degradada si el origen cae.
-- Diseño: tokens en `src/styles/global.css` y componentes de `src/components/ui`; skill `web-design`.
+- Diseño: tokens en `src/styles/global.css` y componentes de `src/components/ui`; skill `web`, guía `diseno`.
 - SEO: `site` en la config, `Base.astro` con título, descripción, canónica y Open Graph; sitemap; JSON-LD en las páginas que lo merecen; un `h1` por página.
 - Tests: Vitest para `domain` (repositorios *fake* en memoria) y `data` (con `fetch` inyectado); Container API para `.astro`; Testing Library para islas; Playwright en `e2e/` contra un *stub* local de las APIs externas, nunca contra producción.
 - Versiones de Astro, React y Tailwind: las del proyecto.
@@ -49,5 +49,5 @@ Alias `@/` = `src/` (en `tsconfig.json`: `"compilerOptions": { "paths": { "@/*":
 1. ¿Qué es: web de contenido (landing, blog, docs), web con datos (fichas, buscador, directorio) o app con usuarios? Recomendación: contenido → casi todo en colecciones y `src/features` pequeño, quita R8 y R9; con datos → features con `domain`/`data` y endpoints `/api`; con usuarios → sesiones en KV (`SESSION`) y autorización en `src/server`.
 2. ¿Datos propios? Recomendación: ninguno mientras no haga falta. En Cloudflare: D1 (SQL) para datos consultables, KV para caché y sesiones, R2 para archivos. Drizzle sobre D1 si hay más de un par de tablas.
 3. ¿Idiomas? Recomendación: uno. Si hacen falta varios, `i18n` de Astro con `prefixDefaultLocale` decidido desde el principio (cambiarlo después rompe URLs y SEO).
-4. ¿Identidad visual? Igual que en `web-next`: color de marca, tipografía y 2–3 webs de referencia; la skill `web-design` fija los tokens en la spec `diseno-base`.
+4. ¿Identidad visual? Igual que en `web-next`: color de marca, tipografía y 2–3 webs de referencia; la skill `web`, guía `diseno` fija los tokens en la spec `diseno-base`.
 5. ¿Proyecto existente con otra estructura (p. ej. `features/<x>/services`)? No muevas nada en `define`: adapta las reglas a sus carpetas actuales y crea specs para ir pasando cada feature a `domain`/`data` cuando se toque.

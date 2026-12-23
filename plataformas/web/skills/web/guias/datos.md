@@ -1,8 +1,3 @@
----
-name: web-data
-description: Conventions for the domain and data layers of this team's websites - pure TypeScript domain models and use cases, repository interfaces with in-memory fakes, data implementations (fetch to APIs, Drizzle/Prisma on Postgres), Zod at the boundaries, mapping, error results, auth checks, composition in src/server/container.ts. Use when adding models, business rules, repositories, database tables, external API calls, auth or payments plumbing.
----
-
 # Domain y datos (convenciones)
 
 ## Domain: TypeScript puro (`src/domain/<feature>/`)

@@ -26,7 +26,7 @@ Crea solo lo que falte: `01-TOOLS/`, `02-DOCS/wiki/` (`index.md`, `estado.md`, `
 - Actualizado: <fecha>
 ```
 
-Si ya hay `CLAUDE.md` o `AGENTS.md`, consérvalo y añade al final el bloque `## AFSD` de `afsd-init` paso 5 (`../afsd-init/SKILL.md` desde la carpeta de esta skill), con las líneas de plataforma de `plataforma.md` (si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo y muestra el cambio). Si no hay, crea `CLAUDE.md` con ese bloque.
+Si ya hay `CLAUDE.md` o `AGENTS.md`, consérvalo y añade al final el bloque `## AFSD` de `afsd-init` paso 5 (`../afsd-init/SKILL.md` desde la carpeta de esta skill), con las líneas de plataforma de `plataforma.md` y, si tiene la sección «CLAUDE.md mínimo», repartido como dice ella (si ya hay un bloque `## AFSD` de una versión anterior del plug-in, sustitúyelo y muestra el cambio). Si no hay, crea `CLAUDE.md` igual.
 Si el archivo supera 200 líneas, propón mover lo que sobre a `02-DOCS/wiki/` (solo con permiso).
 
 ## 2. Mapa barato

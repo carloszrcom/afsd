@@ -15,7 +15,7 @@ Web con Next.js (App Router), TypeScript estricto, Tailwind y shadcn/ui, con cap
 - Datos: se leen en el servidor (Server Components → `src/server` → domain → data); se escriben con Server Actions validadas con Zod que devuelven `{ ok, error, datos }`, nunca lanzan al cliente. Route Handlers solo para *webhooks*, APIs públicas o clientes externos.
 - Cache Components (activado por `create-next-app`): los datos del momento (sesión, `cookies()`, BD sin caché) dentro de `<Suspense>` o con `loading.tsx`; los compartidos, con `'use cache'` + `cacheTag`. Cada ruta con datos tiene `loading.tsx` (esqueleto) y `error.tsx`; cada lista, su estado vacío.
 - Autorización en `src/server` (cada lectura y acción protegida), nunca solo en un `layout.tsx`; `proxy.ts` solo para redirecciones optimistas.
-- Diseño: tokens en `globals.css` (`@theme` de Tailwind v4 o `tailwind.config` en v3) y componentes de `src/components/ui`; skill `web-design`. Nada de valores sueltos (`#hex`, `[13px]`) en componentes.
+- Diseño: tokens en `globals.css` (`@theme` de Tailwind v4 o `tailwind.config` en v3) y componentes de `src/components/ui`; skill `web`, guía `diseno`. Nada de valores sueltos (`#hex`, `[13px]`) en componentes.
 - SEO y rendimiento: `metadata`/`generateMetadata` en cada página pública, `next/image` y `next/font`, HTML semántico; objetivo Lighthouse ≥ 90 en móvil.
 - Tests: Vitest para domain (sin DOM) y para componentes con Testing Library (comportamiento, no detalles); repositorios *fake* en memoria antes que mocks; Playwright en `e2e/` para los recorridos clave y las capturas.
 - Versiones de Next, React y Tailwind: las del proyecto (no las cambia el preset).
@@ -35,6 +35,6 @@ Web con Next.js (App Router), TypeScript estricto, Tailwind y shadcn/ui, con cap
 1. ¿Qué es: web de contenido (landing, blog, portfolio), app con usuarios (SaaS, panel) o juego? Recomendación: decide si hace falta `src/data` con base de datos; en una web de contenido sin usuarios, quita R3 y deja los textos en archivos (MDX o TS) dentro de `src/content`.
 2. ¿Base de datos y auth? Recomendación: ninguna mientras no haga falta. Si hace falta: Postgres (Neon o Supabase) con Drizzle y Auth.js; si se elige Supabase, su auth también.
 3. ¿Pagos? Recomendación: si hay app de iOS o Android hermana, RevenueCat Web Billing (comparte compras); si es solo web, Stripe Checkout. Si no hay pagos, quita R4.
-4. ¿Identidad visual? Recomendación: pide al usuario 1 color de marca, una tipografía (o deja Geist/Inter) y 2–3 webs que le gusten; con eso, la skill `web-design` fija los tokens en la primera spec (`diseno-base`). Sin respuesta: neutro elegante (zinc) con un acento.
+4. ¿Identidad visual? Recomendación: pide al usuario 1 color de marca, una tipografía (o deja Geist/Inter) y 2–3 webs que le gusten; con eso, la skill `web`, guía `diseno` fija los tokens en la primera spec (`diseno-base`). Sin respuesta: neutro elegante (zinc) con un acento.
 5. ¿Idiomas? Recomendación: uno; si hacen falta varios, `next-intl` con rutas `/[locale]` decidido desde el principio (cambiarlo después cuesta).
 6. ¿Proyecto existente con otra estructura? Mantén sus carpetas: adapta las rutas de las reglas a ellas en lugar de mover código.

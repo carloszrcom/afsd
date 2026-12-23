@@ -23,6 +23,7 @@ Todos se llaman `afsd` (`afsd init`, `/afsd:build`…), así que no hay que carg
 
 ## Por qué así (ahorro de tokens)
 - **Cada sesión carga una sola plataforma.** Las descripciones de las skills entran en el contexto de cada sesión; un plugin con las tres plataformas metería unas 1.400–2.900 letras más de skills ajenas en cada sesión.
+- **Órdenes bajo demanda (opcional por plataforma, hoy web).** Si el `plugin.json` tiene `"hooks": "./hooks/bajo-demanda.json"`, `build.sh` pone las skills `afsd-*` en `ordenes/` y un hook dice cuál leer cuando se pide. Necesita hooks: no sirve en los agentes de los IDE.
 - **El núcleo se cambia una sola vez.** Antes había que editar en un repo, sincronizar a los otros dos y hacer tres commits; ahora es un cambio, un commit y `build.sh`.
 - **Mantenimiento barato:** el `CLAUDE.md` de la raíz orienta a Claude en cinco líneas, sin tener que explorar los tres repos.
 

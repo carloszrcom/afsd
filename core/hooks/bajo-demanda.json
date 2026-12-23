@@ -1,0 +1,15 @@
+{
+  "description": "AFSD, órdenes bajo demanda: dice dónde leer la skill afsd-* que se pide y autoriza leer los archivos del plugin",
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" prompt", "timeout": 10 } ] }
+    ],
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" subagent-start", "timeout": 10 } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Read",
+        "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" pre-read", "timeout": 10 } ] }
+    ]
+  }
+}

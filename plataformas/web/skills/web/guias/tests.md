@@ -1,12 +1,7 @@
----
-name: web-testing
-description: Conventions for tests in this team's websites so AFSD can verify every acceptance criterion without a person - Vitest for domain, Testing Library for components, in-memory fakes, fake timers, Playwright e2e and screenshots at mobile and desktop sizes, how to avoid hanging tests, and how to run them cheaply with 01-TOOLS/build/test.sh. Use when writing or fixing any test, when a test hangs, or when a criterion needs a visual or end-to-end check.
----
-
 # Tests (convenciones)
 
 Ejecutar: en cada tarea `01-TOOLS/build/test.sh --tipos` y `01-TOOLS/build/test.sh <archivo o carpeta>`; suite completa al cerrar (ver bloque AFSD de `CLAUDE.md`). Un criterio sin test que fallaría si se rompe no está comprobado.
-En Astro, lo propio (Container API para `.astro`, `getViteConfig`, D1 con `node:sqlite`, Playwright contra un *stub* local) está en la skill `web-astro`, sección Tests.
+En Astro, lo propio (Container API para `.astro`, `getViteConfig`, D1 con `node:sqlite`, Playwright contra un *stub* local) está en `astro.md`, sección Tests.
 
 ## Qué se prueba y dónde
 | Qué | Tipo | Dónde | Navegador |

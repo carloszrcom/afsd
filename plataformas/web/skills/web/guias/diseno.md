@@ -1,14 +1,9 @@
----
-name: web-design
-description: Visual design system and review checklist for this team's websites so they look professional, not generic - design tokens in globals.css (color, type scale, spacing, radius, shadows), shadcn/ui components, layout and responsive rules, required states, accessibility, motion, imagery, and how to verify the result with captura.sh screenshots at 390 and 1440 px. Use when creating or changing any page, component, layout or style, when defining the visual identity of a project (spec diseno-base), and when judging a visual acceptance criterion.
----
-
 # Diseño web (sistema y revisión)
 
 Objetivo: que cada pantalla parezca hecha por un buen diseñador, con coherencia en toda la web. Lo que decide la calidad no es el adorno: es **jerarquía, espaciado, tipografía y consistencia**.
 
 ## 1. Tokens primero (spec `diseno-base`, la primera del proyecto)
-Todo valor visual sale de un token en `src/app/globals.css` (en Astro, `src/styles/global.css`; las fuentes, con la Fonts API: skill `web-astro`); los componentes solo usan clases de Tailwind que apuntan a tokens. Nunca `#hex`, `rgb()`, `text-[13px]` ni `shadow-[...]` sueltos en un componente.
+Todo valor visual sale de un token en `src/app/globals.css` (en Astro, `src/styles/global.css`; las fuentes, con la Fonts API: guía `astro.md`); los componentes solo usan clases de Tailwind que apuntan a tokens. Nunca `#hex`, `rgb()`, `text-[13px]` ni `shadow-[...]` sueltos en un componente.
 - **Punto de partida:** `npx shadcn@latest init` (Tailwind v4). Escribe en `globals.css` los tokens con los nombres de shadcn (`--background`, `--foreground`, `--primary`, `--muted`, `--border`, `--ring`, `--destructive`…) en `:root` y `.dark`, en `oklch`, los conecta a Tailwind con `@theme inline` (`--color-primary: var(--primary)` → clases `bg-primary`) y deriva la escala de radios de `--radius`. No escribas otro sistema al lado: **la marca se pone cambiando esos valores** (sobre todo `--primary`, `--primary-foreground` y `--ring`, y el tono de los neutros).
 - **Fuentes (comprueba siempre tras `shadcn init`):** en `@theme inline`, `--font-sans` y `--font-heading` deben apuntar a la variable que crea `next/font` en `layout.tsx` (p. ej. `Geist({ variable: '--font-sans' })`, o `--font-sans: var(--font-geist-sans)`). Si queda `--font-sans: var(--font-sans)` sin que el layout la defina, la web sale en Times: compruébalo en la primera captura.
 - **Modo oscuro:** `.dark` con los mismos nombres (variante `dark` por clase; `next-themes` si hay selector). Nunca negro puro (`#000`) de fondo ni blanco puro de texto.

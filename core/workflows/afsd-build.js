@@ -143,7 +143,7 @@ async function construir(s, id, completa) {
   let arreglos = 0
   const ambito = completa
     ? 'ejecuta TODOS los tests (la suite completa, como dice CLAUDE.md): esta spec cierra su feature'
-    : 'ejecuta los tests que decide bash 01-TOOLS/tests/tests-afectados.sh (si no existe o difiere, cópialo de skills/afsd-close/tests-afectados.sh del plugin), obedece su línea Decisión como dice afsd-close paso 2 y registra cada orden que ejecutes con --registrar; sin mapa ni script, los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado). La suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
+    : 'ejecuta los tests que decide bash 01-TOOLS/tests/tests-afectados.sh (si no existe o difiere, cópialo de la carpeta de la skill afsd-close), obedece su línea Decisión como dice afsd-close paso 2 y registra cada orden que ejecutes con --registrar; sin mapa ni script, los tests de esta spec y de su zona (los archivos de test nuevos o modificados según git status, más los de las features cuyo código haya tocado). La suite completa se ejecuta al cerrar la feature. Si la herramienta disponible solo ejecuta todo, vale igual'
 
   // Spec y plan en un solo agente (0.17.0): lee el diseño una vez y se ahorra un contexto base por spec
   const plan = await paso('spec', `Paso SPEC Y PLAN de ${id}.

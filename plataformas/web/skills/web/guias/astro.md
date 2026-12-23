@@ -1,12 +1,7 @@
----
-name: web-astro
-description: Conventions for Astro 7 websites of this team, from content sites to medium and large data-driven sites on Cloudflare Workers - checking the installed version first, the web-astro architecture (src/features/<x>/{domain,data,components,client}, composition in src/server/container.ts, thin pages), static by default with per-route prerender = false, islands and client directives with a per-page JS budget, server islands, content collections with loaders and Zod 4, Actions for forms, endpoints, Cloudflare bindings (D1, KV, sessions, vars and secrets), SEO, images, fonts, caching, CSP, Tailwind 4 and shadcn in React islands, and how to test (Vitest, Container API, Playwright against a local stub). Use when the project has astro in package.json and you create or change pages, layouts, features, components, content, forms, endpoints, config, or anything about rendering, data access, SEO or performance.
----
-
 # Astro 7 (convenciones)
 
-**Primero, la versión instalada.** Mira `astro` en `package.json`. Esta skill está comprobada con **Astro 7.4**, `@astrojs/cloudflare` 14, Vite 8, React 19, Tailwind 4.3 y Vitest 5. Astro no trae su documentación en `node_modules`: la referencia de configuración está en los comentarios `@docs` de `node_modules/astro/dist/types/public/config.d.ts` (`grep -n "@name <clave>"`) y las guías, en `docs.astro.build` (las enlaza el `AGENTS.md` que crea `create astro`). En Astro 6 o anterior, propón `npx @astrojs/upgrade` como spec; no mezcles consejos de versiones.
-Más detalle: `references/cloudflare.md` (bindings, D1, KV, caché, límites, despliegue) y `references/seo-rendimiento.md` (SEO, JSON-LD, sitemaps grandes, i18n, presupuesto de JS, imágenes).
+**Primero, la versión instalada.** Mira `astro` en `package.json`. Esta guía está comprobada con **Astro 7.4**, `@astrojs/cloudflare` 14, Vite 8, React 19, Tailwind 4.3 y Vitest 5. Astro no trae su documentación en `node_modules`: la referencia de configuración está en los comentarios `@docs` de `node_modules/astro/dist/types/public/config.d.ts` (`grep -n "@name <clave>"`) y las guías, en `docs.astro.build` (las enlaza el `AGENTS.md` que crea `create astro`). En Astro 6 o anterior, propón `npx @astrojs/upgrade` como spec; no mezcles consejos de versiones.
+Más detalle: `astro-cloudflare.md` (bindings, D1, KV, caché, límites, despliegue) y `astro-seo.md` (SEO, JSON-LD, sitemaps grandes, i18n, presupuesto de JS, imágenes).
 
 ## La regla
 **Cero JavaScript en el navegador salvo donde haga falta.** Un `.astro` se convierte en HTML. Cada isla con `client:*` es código que el visitante descarga. Si la página «no funciona», no le pongas `client:load`: lo estático ya funciona.
@@ -120,7 +115,7 @@ En una página con `prerender = false`: `const resultado = Astro.getActionResult
 - Imágenes de `src/assets` o de la colección: `<Image>`/`<Picture>` de `astro:assets` con `alt`; la principal, `loading="eager" fetchpriority="high"`.
 - `security: { csp: true }`: el build avisa siempre de Shiki; si hay bloques de código, `markdown: { syntaxHighlight: 'prism' }`.
 - `<ClientRouter />` de `astro:transitions` para navegación suave (eventos por nombre: `'astro:after-swap'`, `'astro:page-load'`). `prefetch` para precargar enlaces.
-- Tailwind 4: `npx astro add tailwind` (`@tailwindcss/vite`). Tokens en `src/styles/global.css` (skill `web-design`). `@astrojs/db` ya no existe.
+- Tailwind 4: `npx astro add tailwind` (`@tailwindcss/vite`). Tokens en `src/styles/global.css` (guía `diseno.md`). `@astrojs/db` ya no existe.
 
 ## Trampas de Astro 7
 - **HTML estricto**: etiquetas sin cerrar rompen el build; los anidados inválidos (`<div>` en `<p>`) ya no se corrigen.
@@ -130,6 +125,6 @@ En una página con `prerender = false`: `const resultado = Astro.getActionResult
 
 ## Tests
 - `vitest.config.ts`: `export default getViteConfig({ test: { include: ['src/**/*.test.{ts,tsx}'], testTimeout: 10000, hookTimeout: 10000 } })` (`getViteConfig` de `astro/config`). Con Cloudflare, Vitest no arranca con el plugin del adaptador: en `astro.config.mjs`, `adapter: process.env.VITEST ? undefined : cloudflare()`.
-- `domain`: tests con repositorios *fake* en memoria. `data`: con `fetch` inyectado que devuelve `Response.json(...)`; D1 con una interfaz mínima y `node:sqlite` en el test (ver `references/cloudflare.md`). Los tests no importan `src/server` (ahí vive `cloudflare:workers`).
+- `domain`: tests con repositorios *fake* en memoria. `data`: con `fetch` inyectado que devuelve `Response.json(...)`; D1 con una interfaz mínima y `node:sqlite` en el test (ver `astro-cloudflare.md`). Los tests no importan `src/server` (ahí vive `cloudflare:workers`).
 - `.astro`: `const html = await (await AstroContainer.create()).renderToString(Componente, { props })` (`experimental_AstroContainer` de `astro/container`). Islas: Testing Library con `// @vitest-environment jsdom`.
 - Playwright en `e2e/`: `baseURL: 'http://localhost:4321'`, `webServer.env: { ASTRO_DEV_BACKGROUND: '0' }`, y las APIs externas apuntando a un *stub* local (`e2e/stub.mjs`, URLs en `.dev.vars` de prueba), nunca a producción. Antes de tocar una isla, espera a que esté hidratada: `await expect(page.locator('astro-island')).not.toHaveAttribute('ssr')` (si no, Playwright escribe antes de hidratar y React borra lo escrito; comprobado). La primera petición tras arrancar puede llegar vacía: espera con `expect(page.getByRole(...))`, no con tiempos.

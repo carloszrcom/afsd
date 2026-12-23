@@ -34,7 +34,7 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 4. `/clear` → `afsd build report` → prueba lo que diga → ajustes con `afsd quick` o `afsd feature`. Merge de `afsd/build` tú.
 
 ## Publicar
-Astro en Cloudflare: la primera vez `npx wrangler login`, crea D1/KV si los usa y `npx wrangler secret put <NOMBRE>` por cada secreto; cada versión, `01-TOOLS/build/test.sh --build` y `npm run deploy` (= `astro build && wrangler deploy`). Detalle: skill `web-astro`, `references/cloudflare.md`.
+Astro en Cloudflare: la primera vez `npx wrangler login`, crea D1/KV si los usa y `npx wrangler secret put <NOMBRE>` por cada secreto; cada versión, `01-TOOLS/build/test.sh --build` y `npm run deploy` (= `astro build && wrangler deploy`). Detalle: skill `web`, `guias/astro-cloudflare.md`.
 Next en Vercel: conecta el repositorio en vercel.com (detecta Next solo) y copia las variables de `.env.example` con sus valores en el panel. Cada push a `main` publica; cada rama, una vista previa.
 
 ## Si algo va raro

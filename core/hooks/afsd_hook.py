@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Hooks de AFSD para Claude Code. Solo actúan en proyectos con 02-DOCS/wiki/estado.md.
+"""Hooks de AFSD para Claude Code. Salvo los de órdenes bajo demanda, solo actúan en proyectos con 02-DOCS/wiki/estado.md.
 
 session-start  inyecta estado.md, las 5 últimas lecciones sin promover y la nota de sesión más reciente (ahorra lecturas al empezar).
 pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
 pre-agent      en modo lowcost (.claude/afsd-lowcost.json), rechaza los subagentes que irían con un modelo superior a Sonnet y dice cómo relanzarlos.
 pre-compact    antes de compactar, pide al resumen que conserve el estado de la spec (tarea en curso, decisiones y correcciones aún sin anotar).
+prompt         (órdenes bajo demanda) si el mensaje nombra una orden afsd, dice qué SKILL.md leer.
+subagent-start (órdenes bajo demanda) dice a los subagentes dónde están las skills afsd-*.
+pre-read       (órdenes bajo demanda) autoriza leer archivos de este plugin, y solo eso: sin él, cada orden pediría permiso.
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
                Una vez por sesión, si hay muchos servidores MCP cargados, se lo dice al usuario (systemMessage: no gasta contexto).
+
+Órdenes bajo demanda: tools/build.sh deja las skills afsd-* en ordenes/ (en vez de skills/) y hooks/bajo-demanda.json añade esos tres modos.
 
 Compatible con el python3 de macOS (3.9). Ante cualquier error, no bloquea nada.
 """
@@ -29,6 +34,19 @@ UMBRAL_SERVIDORES_MCP = 5
 MODELOS_LOWCOST = ("sonnet", "haiku")
 AGENTES_SONNET = ("afsd-coder", "afsd-closer", "afsd-port-reader")  # su definición ya dice sonnet
 AGENTES_EFFORT_ALTO = ("afsd-planner", "afsd-coder-alta", "afsd-reviewer")
+
+
+SUBAGENTES_SIN_ORDENES = ("Explore", "Plan", "claude-code-guide", "statusline-setup", "web-fetch")
+
+
+def raiz_plugin():
+    return os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def carpeta_ordenes():
+    """Carpeta ordenes/ del plugin, o "" si esta plataforma carga las órdenes como skills normales."""
+    carpeta = os.path.join(raiz_plugin(), "ordenes")
+    return carpeta if os.path.isdir(carpeta) else ""
 
 
 def leer_entrada():
@@ -89,8 +107,7 @@ def fase(root):
 
 def extensiones_de_codigo():
     """Extensiones de la línea '- Extensiones de código: .a, .b' de plataforma.md (raíz del plugin)."""
-    plugin = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for linea in leer(os.path.join(plugin, "plataforma.md"), 3000).splitlines():
+    for linea in leer(os.path.join(raiz_plugin(), "plataforma.md"), 3000).splitlines():
         if linea.strip().lower().startswith("- extensiones de código:"):
             exts = tuple(e.strip() for e in linea.split(":", 1)[1].replace(",", " ").split() if e.strip().startswith("."))
             if exts:
@@ -119,6 +136,8 @@ def session_start(data):
             emitir(salida)
         return
     partes += ["Proyecto AFSD. Ya tienes en contexto `02-DOCS/wiki/estado.md`; no lo vuelvas a leer.", estado.strip()]
+    if carpeta_ordenes():
+        partes.insert(-1, donde_ordenes(carpeta_ordenes()))
     lecciones = lecciones_recientes(root)
     if lecciones:
         partes.append("Lecciones recientes de este proyecto (`02-DOCS/wiki/lessons.md`); aplícalas:\n" + "\n".join(lecciones))
@@ -128,6 +147,43 @@ def session_start(data):
     salida["hookSpecificOutput"] = {"hookEventName": "SessionStart",
                                     "additionalContext": "\n\n".join(partes)[:MAX_CONTEXTO]}
     emitir(salida)
+
+
+def donde_ordenes(carpeta):
+    return ("Las skills `afsd-*` no están en la herramienta Skill: léelas con Read en `%s/afsd-<orden>/SKILL.md` "
+            "(esa carpeta es su *Base directory*) y síguelas." % carpeta)
+
+
+def prompt(data):
+    carpeta = carpeta_ordenes()
+    texto = data.get("prompt") or ""
+    if not carpeta or texto.lstrip().startswith("/"):
+        return
+    pedidas = []
+    for m in re.finditer(r"\bafsd[ \t:-]+([a-z]+)", texto, re.I):
+        orden = m.group(1).lower()
+        if orden not in pedidas and os.path.isfile(os.path.join(carpeta, "afsd-" + orden, "SKILL.md")):
+            pedidas.append(orden)
+    if pedidas:
+        emitir({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext":
+                "Orden de AFSD nombrada: %s. Si el usuario pide ejecutarla, lee su SKILL.md antes de nada. %s"
+                % (", ".join("afsd-" + o for o in pedidas), donde_ordenes(carpeta))}})
+
+
+def subagent_start(data):
+    carpeta = carpeta_ordenes()
+    if not carpeta or data.get("agent_type") in SUBAGENTES_SIN_ORDENES or not os.path.isfile(ruta_estado(raiz(data))):
+        return
+    emitir({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": donde_ordenes(carpeta)}})
+
+
+def pre_read(data):
+    """Solo lectura y solo dentro de este plugin. Las reglas deny del usuario siguen mandando."""
+    ruta = (data.get("tool_input") or {}).get("file_path") or ""
+    plugin = os.path.realpath(raiz_plugin())
+    if carpeta_ordenes() and os.path.isabs(ruta) and os.path.realpath(ruta).startswith(plugin + os.sep):
+        emitir({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow",
+                                       "permissionDecisionReason": "AFSD: lectura de un archivo del propio plugin"}})
 
 
 def pre_edit(data):
@@ -300,7 +356,8 @@ def main():
     modo = sys.argv[1] if len(sys.argv) > 1 else ""
     data = leer_entrada()
     try:
-        {"session-start": session_start, "pre-edit": pre_edit, "pre-agent": pre_agent, "pre-compact": pre_compact, "stop": stop}.get(modo, lambda d: None)(data)
+        {"session-start": session_start, "pre-edit": pre_edit, "pre-agent": pre_agent, "pre-compact": pre_compact, "stop": stop,
+         "prompt": prompt, "subagent-start": subagent_start, "pre-read": pre_read}.get(modo, lambda d: None)(data)
     except Exception:
         pass
     return 0

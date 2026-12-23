@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.19.0, en pruebas.
+Autor: Carlos. Estado: versión 0.20.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -140,6 +140,9 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.20.0 (núcleo): órdenes bajo demanda (solo donde la plataforma las activa)
+- Una plataforma puede sacar las skills `afsd-*` del contexto con `"hooks": "./hooks/bajo-demanda.json"` en su `plugin.json`, y dejar en `CLAUDE.md` un bloque mínimo con la sección «CLAUDE.md mínimo» de `plataforma.md`. De momento solo web. En iOS no cambia nada: el agente de Xcode no ejecuta hooks y necesita las skills normales.
 
 ## Cambios en 0.19.0 (núcleo): modo lowcost
 - **`afsd lowcost`** (skill nueva, con `lowcost.py on|off|estado`): ningún modelo superior a Sonnet en el proyecto hasta `afsd lowcost off`. `afsd lowcost <orden>` lo activa y ejecuta esa orden. `/afsd:build lowcost` lo usa solo en ese lanzamiento.

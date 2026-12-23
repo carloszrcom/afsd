@@ -1,11 +1,6 @@
----
-name: web-nextjs
-description: Conventions for Next.js App Router (16+) in this team's websites - reading the bundled docs first, Server vs Client Components, Cache Components ('use cache', Suspense for request-time data), Server Actions with Zod and updateTag/revalidatePath, Route Handlers, proxy.ts, loading/error/not-found files, metadata and SEO, images and fonts, environment variables and performance. Use when creating or changing routes, pages, layouts, server actions, API routes, or anything about rendering, caching, auth checks or SEO.
----
-
 # Next.js App Router (convenciones)
 
-**Primero, la documentación instalada.** Next cambia mucho entre versiones. Trae su documentación en `node_modules/next/dist/docs/` y un `AGENTS.md` en la raíz del proyecto (lo escribe `next dev`; se commitea). Antes de usar una API de la que no estés seguro, busca su guía allí (`grep -rl <api> node_modules/next/dist/docs/app`) y respeta los avisos de obsoleto. Esta skill está comprobada con Next 16.5.
+**Primero, la documentación instalada.** Next cambia mucho entre versiones. Trae su documentación en `node_modules/next/dist/docs/` y un `AGENTS.md` en la raíz del proyecto (lo escribe `next dev`; se commitea). Antes de usar una API de la que no estés seguro, busca su guía allí (`grep -rl <api> node_modules/next/dist/docs/app`) y respeta los avisos de obsoleto. Esta guía está comprobada con Next 16.5.
 
 ## Rutas y archivos
 ```
@@ -82,7 +77,7 @@ La comprobación de verdad va en una capa de acceso a datos (`src/server`): cada
 
 ## Imágenes, fuentes y rendimiento
 - `next/image` con `width`/`height` o `fill` + `sizes`; `preload` solo en la imagen principal visible al cargar (`priority` está obsoleto desde Next 16).
-- `next/font` en `layout.tsx`, con la variable CSS que usa el token `--font-sans` (ver `web-design`).
+- `next/font` en `layout.tsx`, con la variable CSS que usa el token `--font-sans` (ver `diseno.md`).
 - Enlaces internos con `next/link`. Componentes pesados de cliente (gráficas, mapas, editores) con `next/dynamic`.
 - Lo que va al navegador cuenta: no conviertas un árbol entero en cliente por un botón.
 

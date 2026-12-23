@@ -26,6 +26,13 @@ for p in "$@"; do
   rsync -a --exclude .DS_Store "$PLAT/" "$TMP/"
   chmod +x "$TMP/skills/afsd-arch/check.sh" "$TMP/skills/afsd-close/tests-afectados.sh"
   [ -d "$TMP/plantillas" ] && chmod +x "$TMP"/plantillas/*.sh 2>/dev/null || true
+  # Órdenes bajo demanda: si el plugin.json de la plataforma carga hooks/bajo-demanda.json, las skills afsd-* salen de skills/
+  # (sus descripciones dejan de ocupar contexto) y el hook dice dónde leer la que se pide. Si no, ese archivo sobra.
+  if grep -q 'hooks/bajo-demanda.json' "$TMP/.claude-plugin/plugin.json"; then
+    mkdir -p "$TMP/ordenes" && mv "$TMP"/skills/afsd-* "$TMP/ordenes/"
+  else
+    rm -f "$TMP/hooks/bajo-demanda.json"
+  fi
   mkdir -p "$RAIZ/dist/$p"
   # --delete quita lo que ya no está en las fuentes; debug.log y la caché de python se conservan.
   rsync -a --delete --exclude debug.log --exclude '__pycache__' "$TMP/" "$RAIZ/dist/$p/"
