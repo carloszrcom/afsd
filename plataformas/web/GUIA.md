@@ -38,6 +38,7 @@ Astro en Cloudflare: la primera vez `npx wrangler login`, crea D1/KV si los usa 
 Next en Vercel: conecta el repositorio en vercel.com (detecta Next solo) y copia las variables de `.env.example` con sus valores en el panel. Cada push a `main` publica; cada rama, una vista previa.
 
 ## Si algo va raro
+- `afsd lowcost` → nada pasa de Sonnet en este proyecto (`afsd lowcost off` lo quita). Con una orden: `afsd lowcost auto <idea>`, `afsd lowcost build plan <doc.md>`. Solo un lanzamiento: `/afsd:build lowcost`.
 - `afsd ping` → plataforma, versión, hooks y proyecto.
 - `01-TOOLS/build/test.sh` sale con 124 → test colgado: ejecuta por archivo (`test.sh src/domain/x.test.ts`) para encontrarlo.
 - «Playwright no encuentra su navegador» → `npx playwright install chromium`.

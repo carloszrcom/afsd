@@ -18,7 +18,7 @@ Esta skill **no escribe código de la app**: deja el documento de diseño, las r
 
 ## 1. Inventario barato
 Sin leer el código entero: con búsquedas y listados (como dice `origen-<plataforma>.md`), cuenta archivos y líneas de código, y localiza pantallas, modelos y persistencia, red, servicios del sistema, SDKs de terceros, textos e idiomas, recursos gráficos, configuración y entornos, y tests.
-Con más de ~40 archivos de código o ~5.000 líneas, y si tienes la herramienta de subagentes, reparte la lectura en agentes `afsd-port-reader` (agente del plugin, `afsd:afsd-port-reader`) por bloques: pantallas, datos y red, servicios y SDKs, recursos y textos. Pásale a cada uno la ruta del origen, su bloque, sus `§` y la ruta de `origen-<plataforma>.md`. Lanza los bloques en paralelo. Papel `portReader` de `02-DOCS/modelos.json` si existe, como dice `afsd-plan`.
+Con más de ~40 archivos de código o ~5.000 líneas, y si tienes la herramienta de subagentes, reparte la lectura en agentes `afsd-port-reader` (agente del plugin, `afsd:afsd-port-reader`) por bloques: pantallas, datos y red, servicios y SDKs, recursos y textos. Pásale a cada uno la ruta del origen, su bloque, sus `§` y la ruta de `origen-<plataforma>.md`. Lanza los bloques en paralelo. Papel `portReader` de `02-DOCS/modelos.json` si existe, y modo lowcost, como dice `afsd-plan`.
 Devuelven sus secciones, defectos, dudas y mejoras del port. Juntar, decidir §11 y §12 y preparar las preguntas lo haces tú. Sin subagentes, o con un origen pequeño, lee aquí.
 
 ## 2. Documento de diseño

@@ -11,6 +11,8 @@ const texto = typeof args === 'string' ? args : ''
 const delTexto = (texto.match(/max[\s_-]*(?:specs?)?\D{0,3}(\d+)/i) || texto.match(/(\d+)\s*specs?\b/i) || texto.match(/^\s*(\d+)\s*$/) || [])[1]
 const pedido = Number.isInteger(opts.maxSpecs) ? opts.maxSpecs : parseInt(opts.maxSpecs ?? delTexto, 10)
 const MAX_SPECS = Number.isInteger(pedido) && pedido > 0 ? pedido : Infinity
+// Modo lowcost (Sonnet como máximo): /afsd:build lowcost (solo este lanzamiento) o la marca .claude/afsd-lowcost.json (skill afsd-lowcost)
+let lowcost = opts.lowcost === true || opts.lowcost === 'true' || /low[\s_-]?cost/i.test(texto)
 const MAX_RONDAS = 8    // rondas de implementación por spec (máx. TAREAS_POR_RONDA tareas por ronda)
 const TAREAS_POR_RONDA = 5 // cada agente nuevo paga de nuevo su contexto base: menos rondas, menos tokens (datos: 4,6 agentes de código por spec con 3)
 const MAX_ARREGLOS = 3  // intentos de arreglo cuando falla la verificación o la revisión; el effort sube en cada uno (ESCALERA)
@@ -32,6 +34,19 @@ const PAPEL = {
 }
 // Arreglo n: [papel, effort]. Cada intento fallido sube un peldaño; el último, Opus en high.
 const ESCALERA = [null, ['coder', 'high'], ['coderAlta', 'high'], ['coderAlta', 'high']]
+// Lowcost: Sonnet hace también lo que hacía Opus, con más effort para compensar. El tope manda sobre modelos.json (su effort sí vale).
+const LOWCOST_EFFORT = { spec: 'high', planner: 'high', coderAlta: 'high', reviewer: 'high' }
+const HASTA_SONNET = ['sonnet', 'haiku']
+function limitarModelos() {
+  const avisos = []
+  for (const [papel, p] of Object.entries(PAPEL)) {
+    if (HASTA_SONNET.includes(p.model)) continue
+    if (p.model !== DE_SERIE[papel]) avisos.push(`${papel}.model ${p.model} pasa a sonnet (modo lowcost)`)
+    p.model = 'sonnet'
+  }
+  return avisos
+}
+const DE_SERIE = Object.fromEntries(Object.entries(PAPEL).map(([k, p]) => [k, p.model]))
 const MODELOS = ['opus', 'sonnet', 'haiku', 'fable']
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max']
 // Aplica 02-DOCS/modelos.json sobre PAPEL; devuelve los avisos de lo que no entiende (se ignora)
@@ -74,7 +89,7 @@ const BOOL = { type: 'boolean' }
 const lista = items => ({ type: 'array', items })
 const obj = props => ({ type: 'object', required: Object.keys(props), properties: props })
 
-const E_PREPARAR = obj({ ok: BOOL, motivo: STR, mcp: BOOL, modelos: STR, featuresBloqueadas: lista(STR), specs: lista(obj({ feature: STR, spec: STR, dependeDe: lista(STR) })) })
+const E_PREPARAR = obj({ ok: BOOL, motivo: STR, mcp: BOOL, modelos: STR, lowcost: BOOL, featuresBloqueadas: lista(STR), specs: lista(obj({ feature: STR, spec: STR, dependeDe: lista(STR) })) })
 const E_PASO = obj({ ok: BOOL, motivo: STR })
 const E_FIN = obj({ ok: BOOL, motivo: STR, parar: BOOL })
 const E_SPEC = obj({ ok: BOOL, motivo: STR, criterios: INT, bloqueantes: lista(STR) })
@@ -235,13 +250,20 @@ const prep = await paso('coder', `Paso PREPARAR. No escribas código ni cambies 
 3. Herramientas: comprueba que puedes compilar y ejecutar tests como dice el bloque AFSD de CLAUDE.md. Si nombra herramientas MCP (p. ej. las de Xcode) y las tienes, abre o localiza el proyecto con ellas: mcp=true; si no las nombra o no las tienes, mcp=false y comprueba que existe 01-TOOLS/build/test.sh. Si CLAUDE.md exige un dispositivo de pruebas activo (simulador, emulador o navegador) para los tests, compruébalo como dice; si no lo hay o no vale, ok=false pidiendo al usuario que lo prepare.
 4. specs: las que faltan, en el orden del roadmap. De las features "pendiente" o "en curso", las specs sin ✓; excluye las features "aparcada" y "bloqueada"; una feature "pendiente de decisión" solo entra si en 02-DOCS/wiki/decisions.md ya no queda ninguna línea de esa feature (las que empiezan por "D-NN · fecha · <feature>/") terminada en [bloqueante]. Si estado.md tiene una spec activa sin cerrar, ponla la primera. Para cada una: feature (slug), spec ("NN-nombre") y dependeDe (slugs de las features de la columna "Depende de"; [] si es "-"; "todas" = todas las features anteriores).
 5. featuresBloqueadas: los slugs de las features que el roadmap ya tiene como "bloqueada", o como "pendiente de decisión" con alguna línea [bloqueante] sin resolver ([] si ninguna).
-6. modelos: el contenido exacto de 02-DOCS/modelos.json si existe ("" si no existe). No lo interpretes ni lo corrijas.`, E_PREPARAR, 'preparar')
+6. modelos: el contenido exacto de 02-DOCS/modelos.json si existe ("" si no existe). No lo interpretes ni lo corrijas.
+7. lowcost: true si existe .claude/afsd-lowcost.json (test -e), false si no.`, E_PREPARAR, 'preparar')
 
 if (!prep || !prep.ok) {
   return { empezado: false, motivo: prep ? prep.motivo : 'falló el agente de preparación', siguiente: 'corrige el motivo y vuelve a lanzar /afsd:build' }
 }
+lowcost = lowcost || prep.lowcost === true
+if (lowcost) {
+  for (const [papel, effort] of Object.entries(LOWCOST_EFFORT)) PAPEL[papel].effort = effort
+  ESCALERA[MAX_ARREGLOS] = ['coderAlta', 'xhigh'] // sin Opus, el último peldaño es más effort
+}
 for (const a of aplicarModelos(prep.modelos)) log(`⚠ modelos.json: ${a}`)
-log(`${prep.specs.length} spec(s) por hacer · herramientas MCP: ${prep.mcp ? 'sí' : 'no'} · modelos: ${Object.entries(PAPEL).map(([k, p]) => `${k} ${p.model || 'sesión'}/${p.effort || 'sesión'}`).join(', ')}`)
+if (lowcost) for (const a of limitarModelos()) log(`⚠ modelos.json: ${a}`)
+log(`${lowcost ? 'LOWCOST (Sonnet como máximo) · ' : ''}${prep.specs.length} spec(s) por hacer · herramientas MCP: ${prep.mcp ? 'sí' : 'no'} · modelos: ${Object.entries(PAPEL).map(([k, p]) => `${k} ${p.model || 'sesión'}/${p.effort || 'sesión'}`).join(', ')}`)
 
 const hechas = []
 const bloqueadas = []

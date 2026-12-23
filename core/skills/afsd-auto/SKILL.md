@@ -26,7 +26,7 @@ Opción `afsd auto --plan <idea>`: además se para a que apruebes el plan antes 
 7. **Cerrar (`afsd-closer`).** `afsd-close` pasos 4–5 (marcar, decisiones, lecciones, Actual y huella, estado). Después **pide confirmación del commit** mostrando los archivos (no incluyas cambios ajenos a la feature, p. ej. archivos del proyecto del IDE que no tocó la spec). Con el sí, haz el commit.
 
 ## Agentes, modelos y effort (plan Pro: ahorra cuota)
-Son agentes del plugin (en la herramienta de subagentes, `afsd:<nombre>`); su modelo y effort van en su definición. Si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no los pases.
+Son agentes del plugin (en la herramienta de subagentes, `afsd:<nombre>`); su modelo y effort van en su definición. Si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no los pases. **Modo lowcost** (existe `.claude/afsd-lowcost.json`): `model: "sonnet"` en todos, por encima de lo anterior; efforts en la skill `afsd-lowcost`.
 
 | Agente | Modelo · effort | Fase |
 |---|---|---|
@@ -36,7 +36,7 @@ Son agentes del plugin (en la herramienta de subagentes, `afsd:<nombre>`); su mo
 | `afsd-reviewer` | Opus · high | revisión independiente, solo lectura |
 | `afsd-closer` | Sonnet · low | verificar y cerrar |
 
-La spec la escribe este chat con el modelo de la sesión. Si un agente de implementación falla en una tarea, el reintento lleva el fallo exacto; el tercero va con `afsd-coder-alta` y, si tampoco, para.
+La spec la escribe este chat con el modelo de la sesión (en lowcost, Sonnet como máximo). Si un agente de implementación falla en una tarea, el reintento lleva el fallo exacto; el tercero va con `afsd-coder-alta` y, si tampoco, para.
 
 ## Plantilla del prompt
 ```

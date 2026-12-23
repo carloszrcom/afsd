@@ -3,7 +3,7 @@
 Plugin de **Claude Code** para hacer webs y apps web con **Next.js o Astro + TypeScript + Tailwind + shadcn/ui** con el método AFSD:
 features divididas en specs pequeñas, cada una pasa por **spec → plan → implementación → cierre**, y la memoria del proyecto vive en `02-DOCS`
 para que un chat nuevo no gaste tokens en volver a investigar.
-Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.18.0), en pruebas.
+Autor: Carlos. Estado: versión 0.1.1 (núcleo de AFSD 0.19.0), en pruebas.
 
 Es el mismo método que AFSD para iOS y Android: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de la web está en esta carpeta (`plataformas/web/`):
 
@@ -34,7 +34,7 @@ cd mi-web && git add -A && git commit -m "Proyecto inicial"
 ```
 → `afsd init` (ofrece instalar Vitest y Playwright) → `afsd arch define` (preset `web-next`; pregunta por identidad visual, datos y pagos). Existente: `afsd adopt`.
 Con Astro: `npm create astro@latest mi-web -- --template minimal --install --git` y `npx astro add react tailwind sitemap cloudflare` (lo demás, en la sección **Astro** de `plataforma.md`); `afsd arch define` elige el preset `web-astro`.
-Por cada feature: `afsd feature <idea>` → aprobar spec → `afsd plan` → aprobar plan → implementar → `afsd close`. Atajos: `afsd auto <idea>`, `afsd quick <cambio>`.
+Por cada feature: `afsd feature <idea>` → aprobar spec → `afsd plan` → aprobar plan → implementar → `afsd close`. Atajos: `afsd auto <idea>`, `afsd quick <cambio>`. Solo con Sonnet: `afsd lowcost [<orden>|off]` o `/afsd:build lowcost`.
 Web entera desde el documento de diseño: `afsd build plan docs/diseno.md` → `apruebo el roadmap` → `/afsd:build`. Guía paso a paso: `GUIA.md`.
 Consejo: la primera spec, `diseno-base` (tokens de color, tipografía y componentes base de shadcn). Todo lo demás la hereda.
 

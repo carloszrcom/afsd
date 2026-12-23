@@ -1,12 +1,14 @@
 {
-  "description": "AFSD: memoria al empezar, spec antes de código, estado conservado al compactar, nota de sesión antes de cambiar de chat",
+  "description": "AFSD: memoria al empezar, tope de modelo en lowcost, spec antes de código, estado conservado al compactar, nota de sesión antes de cambiar de chat",
   "hooks": {
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" session-start", "timeout": 10 } ] }
     ],
     "PreToolUse": [
       { "matcher": "Edit|Write|MultiEdit|mcp__.*(XcodeWrite|XcodeUpdate)",
-        "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" pre-edit", "timeout": 10 } ] }
+        "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" pre-edit", "timeout": 10 } ] },
+      { "matcher": "Agent|Task",
+        "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" pre-agent", "timeout": 10 } ] }
     ],
     "PreCompact": [
       { "hooks": [ { "type": "command", "command": "python3 -I -B \"${CLAUDE_PLUGIN_ROOT}/hooks/afsd_hook.py\" pre-compact", "timeout": 10 } ] }

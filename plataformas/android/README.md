@@ -3,7 +3,7 @@
 Plugin de **Claude Code** para hacer apps Android con **Kotlin + Jetpack Compose** (Gradle, Android Studio) con el método AFSD:
 features divididas en specs pequeñas, cada una pasa por **spec → plan → implementación → cierre**, y la memoria del proyecto vive en `02-DOCS`
 para que un chat nuevo no gaste tokens en volver a investigar.
-Autor: Carlos. Estado: versión 0.2.0 (núcleo de AFSD 0.18.0), en pruebas.
+Autor: Carlos. Estado: versión 0.2.0 (núcleo de AFSD 0.19.0), en pruebas.
 
 Es el mismo método que AFSD para iOS y web: el núcleo vive una sola vez en `core/` del monorepo `afsd-plugin` (ver el `README.md` de la raíz). Lo propio de Android está en esta carpeta (`plataformas/android/`):
 
@@ -28,7 +28,7 @@ Opcional: el plugin de Claude Code para JetBrains funciona en Android Studio (di
 
 ## Flujo
 Igual que en Apple. Nuevo: crea el proyecto en Android Studio (Empty Activity, Kotlin, Compose), primer commit → `afsd init` → `afsd arch define`. Existente: `afsd adopt`.
-Por cada feature: `afsd feature <idea>` → aprobar spec → `afsd plan` → aprobar plan → implementar → `afsd close`. Atajos: `afsd auto <idea>`, `afsd quick <cambio>`.
+Por cada feature: `afsd feature <idea>` → aprobar spec → `afsd plan` → aprobar plan → implementar → `afsd close`. Atajos: `afsd auto <idea>`, `afsd quick <cambio>`. Solo con Sonnet: `afsd lowcost [<orden>|off]` o `/afsd:build lowcost`.
 App de iOS a Android: `afsd port <ruta de la app iOS>` → preguntas → `apruebo el port` → `afsd build plan docs/port/diseno.md` (GUIA, paso 7).
 App entera desde el documento de diseño: `afsd build plan docs/diseno.md` → `apruebo el roadmap` → `/afsd:build` (prueba corta: `/afsd:build con maxSpecs 3`). Guía paso a paso: `GUIA.md`.
 

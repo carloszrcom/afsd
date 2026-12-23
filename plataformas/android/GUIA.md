@@ -41,6 +41,7 @@ Cada paso termina con **Siguiente** y el prompt exacto: pégalo tal cual (en est
 6. ¿Otros modelos en este proyecto? `02-DOCS/modelos.json`, p. ej. `{"coder": {"model": "opus"}}` (formato en `afsd-build`).
 
 ## Si algo va raro
+- `afsd lowcost` → nada pasa de Sonnet en este proyecto (`afsd lowcost off` lo quita). Con una orden: `afsd lowcost auto <idea>`, `afsd lowcost build plan <doc.md>`. Solo un lanzamiento: `/afsd:build lowcost`.
 - `afsd ping` → plataforma, versión, hooks y proyecto.
 - `01-TOOLS/build/test.sh` sale con 124 → test colgado: ejecuta por clase (`test.sh :app '*NombreTest'`) para encontrarlo.
 - «Gradle no admite el JDK» → pon en `JDK=` de `test.sh` uno compatible (`/usr/libexec/java_home -V`, `~/.gradle/jdks`).

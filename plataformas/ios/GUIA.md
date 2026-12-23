@@ -66,6 +66,7 @@ Los tests y las previews usan **el simulador que tengas seleccionado en Xcode**.
 Sin MCP, `01-TOOLS/build/test.sh` usa el que estaba seleccionado al hacer `afsd init`; para otro, cambia `DESTINO` en ese archivo.
 
 ## Si algo va raro
+- `afsd lowcost` → nada pasa de Sonnet en este proyecto (`afsd lowcost off` lo quita). Con una orden: `afsd lowcost auto <idea>`, `afsd lowcost build plan <doc.md>`. Solo un lanzamiento: `/afsd:build lowcost`.
 - `afsd ping` → comprueba que el plugin carga (versión, hooks, proyecto).
 - Una ejecución de tests que no acaba → test colgado: ⌘. en Xcode y mira el test «started» sin `passed`/`failed` en la consola.
 - `bash 01-TOOLS/arch/check.sh` → huella y violaciones de arquitectura.

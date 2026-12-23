@@ -4,6 +4,7 @@
 session-start  inyecta estado.md, las 5 últimas lecciones sin promover y la nota de sesión más reciente (ahorra lecturas al empezar).
 pre-edit       al editar código (extensiones de `plataforma.md` del plugin) sin estar en fase de implementación (y sin marcador `afsd quick` reciente), pide confirmación;
                en `afsd build` (AFSD_BUILD=1, sin usuario) lo deniega con el motivo.
+pre-agent      en modo lowcost (.claude/afsd-lowcost.json), rechaza los subagentes que irían con un modelo superior a Sonnet y dice cómo relanzarlos.
 pre-compact    antes de compactar, pide al resumen que conserve el estado de la spec (tarea en curso, decisiones y correcciones aún sin anotar).
 stop           si la respuesta propone "un chat nuevo" y no hay nota de sesión reciente (ni incluida en el último commit), obliga a escribirla.
                Una vez por sesión, si hay muchos servidores MCP cargados, se lo dice al usuario (systemMessage: no gasta contexto).
@@ -25,6 +26,9 @@ MAX_LECCIONES = 5
 MAX_LINEA_LECCION = 220
 EXTENSIONES_POR_DEFECTO = (".swift", ".kt", ".ts", ".tsx")
 UMBRAL_SERVIDORES_MCP = 5
+MODELOS_LOWCOST = ("sonnet", "haiku")
+AGENTES_SONNET = ("afsd-coder", "afsd-closer", "afsd-port-reader")  # su definición ya dice sonnet
+AGENTES_EFFORT_ALTO = ("afsd-planner", "afsd-coder-alta", "afsd-reviewer")
 
 
 def leer_entrada():
@@ -67,6 +71,15 @@ def lecciones_recientes(root):
     return [l[:MAX_LINEA_LECCION] for l in lineas[-MAX_LECCIONES:]]
 
 
+def lowcost(root):
+    """Modo lowcost: la marca la crea y la borra la skill afsd-lowcost."""
+    return os.path.isfile(os.path.join(root, ".claude", "afsd-lowcost.json"))
+
+
+def hasta_sonnet(modelo):
+    return any(m in str(modelo).lower() for m in MODELOS_LOWCOST)
+
+
 def fase(root):
     for linea in leer(ruta_estado(root)).splitlines():
         if linea.strip().lower().startswith("- fase:"):
@@ -92,17 +105,29 @@ def emitir(obj):
 def session_start(data):
     root = raiz(data)
     estado = leer(ruta_estado(root))
+    partes = []
+    salida = {}
+    if lowcost(root):
+        partes.append("Modo lowcost de AFSD activo: ningún modelo superior a Sonnet. Lanza todo subagente con `model: \"sonnet\"` "
+                      "(efforts en la skill `afsd-lowcost`). Si tu modelo es Opus o Fable, no ejecutes órdenes afsd: pide antes `/model sonnet`.")
+        modelo = data.get("model")
+        if modelo and not hasta_sonnet(modelo):
+            salida["systemMessage"] = "AFSD · modo lowcost activo, pero esta sesión usa %s: escribe /model sonnet (o `afsd lowcost off`)." % modelo
     if not estado:
+        if partes:
+            salida["hookSpecificOutput"] = {"hookEventName": "SessionStart", "additionalContext": partes[0]}
+            emitir(salida)
         return
-    partes = ["Proyecto AFSD. Ya tienes en contexto `02-DOCS/wiki/estado.md`; no lo vuelvas a leer.", estado.strip()]
+    partes += ["Proyecto AFSD. Ya tienes en contexto `02-DOCS/wiki/estado.md`; no lo vuelvas a leer.", estado.strip()]
     lecciones = lecciones_recientes(root)
     if lecciones:
         partes.append("Lecciones recientes de este proyecto (`02-DOCS/wiki/lessons.md`); aplícalas:\n" + "\n".join(lecciones))
     nota = nota_mas_reciente(root)
     if nota:
         partes.append("Nota de sesión más reciente (`%s`):\n%s" % (os.path.relpath(nota, root), leer(nota, 1500).strip()))
-    emitir({"hookSpecificOutput": {"hookEventName": "SessionStart",
-                                   "additionalContext": "\n\n".join(partes)[:MAX_CONTEXTO]}})
+    salida["hookSpecificOutput"] = {"hookEventName": "SessionStart",
+                                    "additionalContext": "\n\n".join(partes)[:MAX_CONTEXTO]}
+    emitir(salida)
 
 
 def pre_edit(data):
@@ -135,6 +160,29 @@ def pre_edit(data):
         "permissionDecision": "ask",
         "permissionDecisionReason": "AFSD: vas a editar código (%s) y la fase es \"%s\", no implementación. "
                                     "Sin spec aprobada solo se permiten cambios de una línea." % (os.path.basename(ruta), f or "sin fase"),
+    }})
+
+
+def pre_agent(data):
+    """Deniega en vez de cambiar la entrada: en modo automático, Claude Code puede rechazar una llamada modificada por un hook."""
+    if not lowcost(raiz(data)):
+        return
+    entrada = data.get("tool_input") or {}
+    tipo = str(entrada.get("subagent_type") or "").split(":")[-1]
+    modelo = entrada.get("model")
+    if tipo == "fork":
+        motivo = "un fork usa el modelo de la sesión. Lanza un agente normal con `model: \"sonnet\"`."
+    elif hasta_sonnet(modelo) if modelo else tipo in AGENTES_SONNET:
+        return
+    else:
+        motivo = "repite la misma llamada con `model: \"sonnet\"`"
+        if tipo in AGENTES_EFFORT_ALTO and not entrada.get("effort"):
+            motivo += " y `effort: \"high\"` (o el de `02-DOCS/modelos.json`)"
+        motivo += "."
+    emitir({"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": "AFSD, modo lowcost (Sonnet como máximo): " + motivo,
     }})
 
 
@@ -252,7 +300,7 @@ def main():
     modo = sys.argv[1] if len(sys.argv) > 1 else ""
     data = leer_entrada()
     try:
-        {"session-start": session_start, "pre-edit": pre_edit, "pre-compact": pre_compact, "stop": stop}.get(modo, lambda d: None)(data)
+        {"session-start": session_start, "pre-edit": pre_edit, "pre-agent": pre_agent, "pre-compact": pre_compact, "stop": stop}.get(modo, lambda d: None)(data)
     except Exception:
         pass
     return 0

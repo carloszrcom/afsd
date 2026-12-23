@@ -1,7 +1,7 @@
 # AFSD — Apple Feature-Spec Development
 
 Plug-in para **Claude Code** (uso principal, conectado a Xcode por MCP) y para el agente de Claude de Xcode. Es la misma carpeta para los dos.
-Autor: Carlos. Estado: versión 0.18.0, en pruebas.
+Autor: Carlos. Estado: versión 0.19.0, en pruebas.
 Hay versiones para Android y web con el mismo núcleo, en este mismo monorepo (ver el `README.md` de la raíz).
 
 ## Cómo se usa
@@ -40,6 +40,7 @@ Base: el enfoque de Apple (spec primero, `/plan`, tests, cierre) más features c
 | `afsd lessons [review]` | Anota una lección en `lessons.md` (causa raíz sin culpas, hogar, recurrencia); la 2.ª vez propone una regla de una línea para `CLAUDE.md` (con tu sí). `review` agrupa, fusiona y archiva. Solo dentro del proyecto. Se activa sola al corregirte | Cuando corriges al agente, algo falla dos veces o quieres repasar |
 | `afsd build plan <doc.md>` · `/afsd:build` · `afsd build report` | Construye la app o el juego entero desde su documento de diseño: `plan` crea el roadmap (una tanda de preguntas y tu aprobación); el workflow `/afsd:build` hace cada spec con agentes nuevos (spec, plan, código, verificación, revisor independiente, commit); `report` lista lo que debes revisar. Pagos solo preparados (RevenueCat) | App nueva con documento de diseño completo |
 | `/afsd:stop` · `/afsd:resume` | Crean y quitan `02-DOCS/build/STOP`: el workflow para al terminar la spec en curso y no arranca mientras exista | Parar `/afsd:build` sin cortar a mitad de spec |
+| `afsd lowcost [<orden> \| off \| estado]` | Ningún modelo superior a Sonnet (sesión, agentes y `/afsd:build`) hasta `afsd lowcost off`; con una orden, la ejecuta así: `afsd lowcost auto <idea>` | Gastar menos, a cambio de algo de calidad en lo difícil |
 | `afsd ping` | Responde `>>> AFSD trabajando correctamente <<<` con la versión, y si el proyecto y los hooks están detectados | Comprobar que el plugin carga |
 
 ## Flujo
@@ -139,6 +140,12 @@ El script y el preset viven en `skills/afsd-arch/`; la skill copia `check.sh` al
 - `check.sh` (0.2.0): probado con un proyecto de ejemplo (huella igual/cambiada, reglas deny y only, carpetas inexistentes, rutas con espacios), en bash de Linux; falta probarlo en el Mac.
 - **Probado en Claude Code (`cxa`):** el plugin carga, `afsd ping`, y los hooks SessionStart y PreToolUse. Stop solo con entradas simuladas.
 - **Sin probar:** `afsd adopt` en un proyecto real; `afsd auto`; `afsd quick`; hooks en Xcode; proyectos grandes.
+
+## Cambios en 0.19.0 (núcleo): modo lowcost
+- **`afsd lowcost`** (skill nueva, con `lowcost.py on|off|estado`): ningún modelo superior a Sonnet en el proyecto hasta `afsd lowcost off`. `afsd lowcost <orden>` lo activa y ejecuta esa orden. `/afsd:build lowcost` lo usa solo en ese lanzamiento.
+- **Cómo se asegura:** `model` y `availableModels` en `.claude/settings.local.json` (sesiones nuevas; si se abren a propósito con `--model opus`, avisa y no ejecuta órdenes afsd), los papeles del workflow limitados a Sonnet aunque `modelos.json` diga otra cosa, y un hook que rechaza los subagentes con un modelo superior.
+- **Para compensar:** spec, plan, revisión y dificultad alta en Sonnet `high`; último arreglo en Sonnet `xhigh`.
+- Probado: `lowcost.py`, el hook, el workflow con agentes simulados y, en Claude Code real, el modelo de la sesión y el del revisor. Sin probar en real: `/afsd:build lowcost` entero.
 
 ## Cambios en 0.16.0 (núcleo): no repetir tests, cierres pequeños sin agentes, contexto fijo a la vista
 - **Registro de resultados:** `tests-afectados.sh --registrar "<acción>" "<N> pasados, <M> fallidos"` anota cada orden ejecutada con la huella del código que pide tests (local, en `.git/afsd-tests.txt`). Si ese código no cambia, la orden sale «ya verde» y, si lo están todas, `Decisión: registrada`: `afsd close` cita el registro y no repite los tests. Cambiar specs o docs no lo invalida; cambiar código sí. `afsd plan` ejecuta y registra las órdenes al acabar la última tarea.

@@ -11,7 +11,7 @@ Si tienes la herramienta de subagentes, este chat solo orquesta: no lee código,
 - Paso 4: por tandas de como máximo 5 tareas `[ ]` consecutivas de la misma dificultad: `baja` → `afsd-coder`, `alta` → `afsd-coder-alta`. Una tanda detrás de otra, nunca en paralelo.
 - Tras la última tanda, antes de la ejecución final de tests: `afsd-reviewer` con la spec (pide como máximo 8 líneas). Sus problemas se arreglan como una tanda más (`afsd-coder`, o `afsd-coder-alta` si tocan lógica no trivial) y se revisa otra vez. Al aprobar, añade bajo `Estado:` del plan `Revisado: APROBADO · <fecha>`: `afsd close` ya no lo repite si el código no cambia.
 - Si una tanda falla, reintenta con el fallo exacto en el prompt: como máximo 3 intentos por tarea, el segundo y el tercero con `afsd-coder-alta` en effort `high`. Después para, deja `estado.md` en esa tarea y pásaselo al usuario.
-Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente).
+Modelos por proyecto: si existe `02-DOCS/modelos.json` y nombra el papel del agente (`planner`, `coder`, `coderAlta`, `reviewer`, `closer`, `portReader`; formato en `afsd-build`), pásale al lanzarlo ese `model` y ese `effort`; si no, no pases ninguno (van en la definición del agente). **Modo lowcost** (existe `.claude/afsd-lowcost.json`): `model: "sonnet"` en todos, por encima de lo anterior; efforts en la skill `afsd-lowcost`.
 Sin la herramienta de subagentes, o si tú eres uno de esos agentes, haz los pasos aquí mismo.
 
 ## 1. Leer lo mínimo
